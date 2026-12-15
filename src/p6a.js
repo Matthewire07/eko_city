@@ -54,7 +54,7 @@ function updateEnv(dt){
   const daySun=smooth(-0.04,0.18,elev);
   if(elev>-0.04){ sun.color.set(elev>0.25?'#fff1dc':'#ffb46b'); sun.intensity=daySun*0.95*(1-0.65*rainAmt)*(1-0.5*fogAmt); _v2.copy(sd); }
   else { sun.color.set('#8ea6ff'); sun.intensity=0.24*night*(1-0.5*rainAmt); _v2.copy(sd).negate(); }
-  sun.position.set(FX,0,FZ).addScaledVector(_v2,160); sun.target.position.set(FX,0,FZ); sun.target.updateMatrixWorld();
+  sunFollow();
   hemi.intensity=lerp(0.72,0.28,night)*(1-0.15*rainAmt); hemi.color.set(night>0.5?'#5a6d9c':'#cfe6ff');
   const lit=envLit=smooth(0,0.6,night+rainAmt*0.25);
   M.neon.color.setScalar(lerp(0.5,1.0,lit));
@@ -205,6 +205,17 @@ const panel=$('panel'), pbody=$('panelBody');
 function openPanel(){ panel.classList.add('open'); renderPanel(); for(const k in keys) keys[k]=false; document.querySelectorAll('.btn.on').forEach(b=>b.classList.remove('on')); }
 function closePanel(){ panel.classList.remove('open'); }
 const VTYPES=['coupe','sports','pickup','buggy'];
+// Shadows without shimmer: the shadow direction turns in small steps (not a hair every frame),
+// and the shadow area moves in whole shadow-map texels, so shadow edges stay put while you move.
+const _sdq=new T.Vector3(0,1,0), _sx=new T.Vector3(), _sy=new T.Vector3(), _sf=new T.Vector3(), _Y=new T.Vector3(0,1,0);
+function sunFollow(){
+  if(_v2.dot(_sdq)<0.99999) _sdq.copy(_v2);        // about 0.25 degrees per step
+  _sx.crossVectors(_Y,_sdq); const l=_sx.length(); _sf.set(FX,0,FZ);
+  if(l>1e-4){ _sx.divideScalar(l); _sy.crossVectors(_sdq,_sx);
+    const c=sun.shadow.camera, tex=(c.right-c.left)/sun.shadow.mapSize.x;
+    const r=_sf.dot(_sx), u=_sf.dot(_sy);
+    _sf.addScaledVector(_sx,Math.round(r/tex)*tex-r).addScaledVector(_sy,Math.round(u/tex)*tex-u); }
+  sun.position.copy(_sf).addScaledVector(_sdq,160); sun.target.position.copy(_sf); sun.target.updateMatrixWorld(); }
 function setQuality(v){ quality=v; const sh=v!=='low'; renderer.shadowMap.enabled=sh; sun.castShadow=sh;
   if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } sun.shadow.mapSize.set(shadowSize(),shadowSize());
   scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); resize(); }

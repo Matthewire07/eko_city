@@ -235,6 +235,7 @@ function oldHouse(x,z,W,D,h,fx,fz){
   if(rng()<0.45){
     put(shopSign(),'plane',null,x+fx*(fd+0.06),SW+3.3,z+fz*(fd+0.06),Math.min(along*0.75,4.6),1.0,1,ry);
     put('lam','box',pick(AWN),x+fx*(fd+0.7),SW+2.55,z+fz*(fd+0.7),Math.min(along*0.85,6),0.07,1.4,ry,0.32);
+    camBlk(x+fx*(fd+0.7),z+fz*(fd+0.7),Math.min(along*0.85,6),1.5,SW+2.2,SW+2.95,ry);
   }
 }
 function buildOldTown(cx,cz){

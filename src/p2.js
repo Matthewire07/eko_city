@@ -338,6 +338,9 @@ function addBlocker(x0,z0,x1,z1,h=99,kind=''){
     if(kind!=='slab'){ let a=wgrid.get(k); if(!a){a=[];wgrid.set(k,a);} a.push(b); } }
   return b;
 }
+// camera-only obstacles (shelter roofs, awnings): the on-foot camera arm stops before these
+var CAMBLK=[];
+function camBlk(x,z,w,d,y0,y1,ry=0){ if(Math.abs(Math.sin(ry))>0.5){ const t=w; w=d; d=t; } CAMBLK.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0,y1}); }
 function blockerC(x,z,w,d,h=99,kind=''){ return addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,h,kind); }
 function regWall(x,yb,z,w,h,d,ry){ if(yb>1.2||h<2.2||w<0.45||d<0.45) return; const s=Math.abs(Math.sin(ry)), c=Math.abs(Math.cos(ry)); if(s>0.03&&c>0.03) return; const sw=s>0.5; addBlocker(x-(sw?d:w)/2,z-(sw?w:d)/2,x+(sw?d:w)/2,z+(sw?w:d)/2,yb+h,'wall'); }
 const _near=[];

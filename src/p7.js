@@ -105,15 +105,33 @@ function updateAvatar(dt){
   av.p.g.position.set(av.x,av.y,av.z); av.p.g.rotation.y=av.h; av.p.anim(Math.abs(av.spd),dt);
   speedAbs=Math.abs(av.spd);
 }
-function snapAvatarCam(){ camYaw=av.h;  camPos.set(av.x-Math.sin(av.h)*4.8,av.y+3.2,av.z-Math.cos(av.h)*4.8); camLook.set(av.x,av.y+1.5,av.z); }
+// ---- camera spring arm: march from the pivot (head) toward the wanted camera spot, stop short of walls and camera-only obstacles ----
+const _cfv=new T.Vector3(), _cbl=[];
+function armT(px,py,pz,x,y,z){ const dx=x-px, dy=y-py, dz=z-pz, L=Math.hypot(dx,dz); if(L<0.3) return 1;
+  const ux=dx/L*0.35, uz=dz/L*0.35, n=Math.ceil(L/0.2); _cbl.length=0;
+  for(const b of CAMBLK) if(b.x1>Math.min(px,x)-1&&b.x0<Math.max(px,x)+1&&b.z1>Math.min(pz,z)-1&&b.z0<Math.max(pz,z)+1) _cbl.push(b);
+  for(let i=1;i<=n;i++){ const f=i/n, qx=px+dx*f+ux, qz=pz+dz*f+uz, qy=py+dy*f;
+    let hit=insideWall(qx,qz,qy); if(!hit) for(const b of _cbl) if(qy>b.y0&&qy<b.y1&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; }
+    if(hit) return (i-1)/n; }
+  return 1; }
+function armClip(px,py,pz,v){ const t=armT(px,py,pz,v.x,v.y,v.z); v.set(px+(v.x-px)*t,py+(v.y-py)*t,pz+(v.z-pz)*t); return t; }
+// on foot: clip the camera, and when standing still with the view blocked, swing round to the nearest open angle
+function footArm(dt,py,des){ const px=av.x, pz=av.z; des(camYaw,_v2); const t=armT(px,py,pz,_v2.x,_v2.y,_v2.z);
+  if(t<0.55&&simTime-IN.lastDrag>1.4&&av.spd<1.5&&!av.auto){ let best=null;
+    for(let k=1;k<=9&&best===null;k++) for(const sg of [1,-1]){ const yw=camYaw+sg*k*0.35; des(yw,_cfv); if(armT(px,py,pz,_cfv.x,_cfv.y,_cfv.z)>0.92){ best=yw; break; } }
+    if(best!==null) camYaw=angLerp(camYaw,best,1-Math.exp(-3*dt)); }
+  _v2.set(px+(_v2.x-px)*t,py+(_v2.y-py)*t,pz+(_v2.z-pz)*t);
+  // pull in fast (never show the inside of a wall), ease back out slowly
+  return Math.hypot(_v2.x-px,_v2.z-pz)<Math.hypot(camPos.x-px,camPos.z-pz)-0.2?30:8; }
+function snapAvatarCam(){ camYaw=av.h;  camPos.set(av.x-Math.sin(av.h)*4.8,av.y+3.2,av.z-Math.cos(av.h)*4.8); if(!indoor) armClip(av.x,av.y+1.5,av.z,camPos); camLook.set(av.x,av.y+1.5,av.z); }
 function avatarCamera(dt){
   camera.fov=lerp(camera.fov,baseFov,Math.min(1,dt*4)); camera.updateProjectionMatrix();
   if(simTime-IN.lastDrag>1.4&&av.spd>1.5) camYaw=angLerp(camYaw,av.h,1-Math.exp(-1.1*dt));
-  const fx=Math.sin(camYaw), fz=Math.cos(camYaw), cp=indoor?Math.max(camPitch,0.45):camPitch, back=(indoor?4.6:5.4)*IN.zoom*Math.cos(cp), up=1.5+(indoor?4.6:5.4)*IN.zoom*Math.sin(cp);
-  _v2.set(av.x-fx*back,av.y+up,av.z-fz*back);
-  if(indoor){ const I=indoor; _v2.x=clamp(_v2.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); _v2.z=clamp(_v2.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); }
-  else for(let k=0;k<8;k++){ if(!insideWall(_v2.x,_v2.z,_v2.y)) break; _v2.x=lerp(_v2.x,av.x,0.3); _v2.z=lerp(_v2.z,av.z,0.3); }
-  camPos.lerp(_v2,1-Math.exp(-8*dt)); camLook.lerp(_v3.set(av.x,av.y+1.45,av.z),1-Math.exp(-12*dt));
+  const cp=indoor?Math.max(camPitch,0.45):camPitch, back=(indoor?4.6:5.4)*IN.zoom*Math.cos(cp), up=1.5+(indoor?4.6:5.4)*IN.zoom*Math.sin(cp);
+  let rate=8;
+  if(indoor){ const fx=Math.sin(camYaw), fz=Math.cos(camYaw), I=indoor; _v2.set(av.x-fx*back,av.y+up,av.z-fz*back); _v2.x=clamp(_v2.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); _v2.z=clamp(_v2.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); }
+  else rate=footArm(dt,av.y+1.5,(yw,o)=>o.set(av.x-Math.sin(yw)*back,av.y+up,av.z-Math.cos(yw)*back));
+  camPos.lerp(_v2,1-Math.exp(-rate*dt)); camLook.lerp(_v3.set(av.x,av.y+1.45,av.z),1-Math.exp(-12*dt));
   camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position);
 }
 

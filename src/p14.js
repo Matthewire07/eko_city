@@ -48,10 +48,11 @@ function camExtra(dt){
     if(footCam===3){ const ey=av.y+1.62; camera.position.set(av.x+fx*0.15,ey,av.z+fz*0.15); camera.lookAt(av.x+fx*5,ey-Math.sin(camPitch-0.3)*5,av.z+fz*5); camPos.copy(camera.position); sky.position.copy(camera.position); return true; }
     if(footCam===4){ camPos.lerp(_v2.set(av.x,av.y+26,av.z+6),1-Math.exp(-5*dt)); camera.position.copy(camPos); camera.lookAt(av.x,av.y,av.z); sky.position.copy(camera.position); return true; }
     const close=footCam===1, back=(close?2.6:9.5), up=(close?1.75:4.2), side=close?0.7:0; const rx=-fz, rz=fx;
-    _v2.set(av.x-fx*back+rx*side,av.y+up,av.z-fz*back+rz*side);
-    if(indoor){ const I=indoor; _v2.x=clamp(_v2.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); _v2.z=clamp(_v2.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); } else for(let k=0;k<8;k++){ if(!insideWall(_v2.x,_v2.z,_v2.y)) break; _v2.x=lerp(_v2.x,av.x,0.3); _v2.z=lerp(_v2.z,av.z,0.3); }
+    let rate=9;
+    if(indoor){ _v2.set(av.x-fx*back+rx*side,av.y+up,av.z-fz*back+rz*side); const I=indoor; _v2.x=clamp(_v2.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); _v2.z=clamp(_v2.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); }
+    else rate=Math.max(9,footArm(dt,av.y+1.5,(yw,o)=>{ const a=Math.sin(yw), c=Math.cos(yw); o.set(av.x-a*back-c*side,av.y+up,av.z-c*back+a*side); }));
     if(simTime-IN.lastDrag>1.4&&av.spd>1.5) camYaw=angLerp(camYaw,av.h,1-Math.exp(-1.1*dt));
-    camPos.lerp(_v2,1-Math.exp(-9*dt)); camLook.lerp(_v3.set(av.x+fx*(close?3:1)+rx*side*0.4,av.y+(close?1.55:1.2),av.z+fz*(close?3:1)+rz*side*0.4),1-Math.exp(-12*dt));
+    camPos.lerp(_v2,1-Math.exp(-rate*dt)); camLook.lerp(_v3.set(av.x+fx*(close?3:1)+rx*side*0.4,av.y+(close?1.55:1.2),av.z+fz*(close?3:1)+rz*side*0.4),1-Math.exp(-12*dt));
     camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position); return true; }
   if(camMode<4) return false;
   const f=_f.set(Math.sin(heading),0,Math.cos(heading)), d=player.def;

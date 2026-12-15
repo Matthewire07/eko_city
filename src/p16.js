@@ -17,7 +17,9 @@ function buildBusLine(){
       for(const q of [-1.9,1.9]){ const [px,pz]=rot(ry,q,-1.6); box('lam','#3a3d42',sx+px,SW,sz+pz,0.12,2.6,0.12,ry); }
       const [cx2,cz2]=rot(ry,0,-1.3); box('lam','#8a6040',sx+cx2,SW+0.45,sz+cz2,3,0.1,0.5,ry);
       const [gx,gz]=rot(ry,2.6,-0.2); box('lam','#3a3d42',gx+sx,SW,gz+sz,0.12,2.8,0.12,ry); put('s_BUS','plane',null,gx+sx,SW+3.0,gz+sz,1.2,0.6,1,ry);
-      const name=placeName(sx,sz)+' stop'; const st={x:sx,z:sz,s:sp,name,ry}; BUS_STOPS.push(st);
+      { const [rx2,rz2]=rot(ry,0,-0.9); camBlk(sx+rx2,sz+rz2,4.6,2.3,SW+2.3,SW+3.1,ry); const [bx2,bz2]=rot(ry,0,-1.75); camBlk(sx+bx2,sz+bz2,4.2,0.5,SW+0.2,SW+2.7,ry); }
+      // stand at the curb side of the shelter, looking up the street toward the oncoming bus (angled a little toward the road, keeping curb poles out of shot), so the camera trails along the sidewalk
+      const name=placeName(sx,sz)+' stop'; const st={x:sx,z:sz,s:sp,name,ry,fh:Math.atan2(-s.dx-0.4*s.rx,-s.dz-0.4*s.rz),wx:sx-s.rx*0.9,wz:sz-s.rz*0.9}; BUS_STOPS.push(st);
       addInter({x:sx,z:sz,r:2.6,label:()=>busReady(st)?'Board bus, $2':'Wait for the bus',cond:()=>!RIDE,act:()=>{ const b=busReady(st); if(b) board('bus',b,st); else { const eta=busETA(st); showToast(`Next bus in about ${Math.max(5,Math.round(eta))} s`,2200); } }}); } });
   BUS_STOPS.sort((a,b)=>a.s-b.s);
   for(let k=0;k<2;k++){ const mesh=new T.Mesh(vparts(VEH.bus,'#1e88e5',true,true),M.phong); mesh.castShadow=true; scene.add(mesh); const b={mesh,s:k*busLen/2,v:0,dwell:0,lastStop:null,vis:new T.Vector3(),cur:new T.Vector3(),vh:0,wid:VEH.bus.wid,len:VEH.bus.len,circ:[-4,-1.3,1.3,4],req:false}; const p=busAt(b.s); b.vis.set(p.x,0,p.z); b.cur.copy(b.vis); b.vh=p.h; BUSES.push(b); }
@@ -106,7 +108,7 @@ function board(kind,bus,st){ if(!spend(2)) return; closeDialog(); if(carry){ car
 function rideNext(){ if(!RIDE) return null; if(RIDE.kind==='bus'){ const b=RIDE.bus; return BUS_STOPS.reduce((m,q)=>{ const d=fwdDist(b.s,q.s); return q!==b.lastStop&&d<m.d?{q,d}:m; },{q:null,d:1e9}).q; }
   if(RIDE.kind==='mono'){ const sNow=((trainS%RAIL.len)+RAIL.len)%RAIL.len; return MONO_ST.filter(s=>s!==MONO_TARGETS.cur||monoDwell<=0).reduce((m,s)=>{ const d=((s.tgt-sNow)%RAIL.len+RAIL.len)%RAIL.len; return d>0.3&&d<m.d?{s,d}:m; },{s:null,d:1e9}).s; } return null; }
 function alight(){ const R2=RIDE; RIDE=null; hideHUD(); av.p.g.visible=true;
-  if(R2.kind==='bus'){ const st=R2.bus.lastStop; av.x=st.x; av.z=st.z; av.y=footY(st.x,st.z); av.h=st.ry; showToast('Arrived: '+st.name,1800); }
+  if(R2.kind==='bus'){ const st=R2.bus.lastStop; av.x=st.wx; av.z=st.wz; av.y=footY(st.wx,st.wz); av.h=st.fh; showToast('Arrived: '+st.name,1800); }
   else { const st=MONO_TARGETS.cur; av.onPlat=st; av.x=st.cx; av.z=st.cz; av.y=st.Y; av.h=Math.atan2(st.nx,st.nz); showToast('Arrived: '+st.name,1800); }
   snapAvatarCam(); }
 function updateRide(dt){ if(!RIDE||RIDE.kind==='metro') return;
@@ -116,6 +118,6 @@ function updateRide(dt){ if(!RIDE||RIDE.kind==='metro') return;
     if(monoDwell>0&&RIDE.req&&MONO_TARGETS.cur!==RIDE.st){ alight(); } }
 }
 function rideCam(dt){ let x,yy,z,h; if(RIDE.kind==='bus'){ const b=RIDE.bus; x=b.vis.x; z=b.vis.z; yy=0; h=b.vh; } else { railPoint(trainS-10.6,_rp); railPoint(trainS-9.6,_rp2); x=_rp[0]; z=_rp[1]; yy=RAIL.Y+1.2; h=Math.atan2(_rp2[0]-_rp[0],_rp2[1]-_rp[1]); }
-  _v2.set(x-Math.sin(h)*14,yy+6,z-Math.cos(h)*14); camPos.lerp(_v2,1-Math.exp(-4*dt)); camera.position.copy(camPos); camera.lookAt(x+Math.sin(h)*6,yy+2,z+Math.cos(h)*6); sky.position.copy(camera.position); return true; }
+  _v2.set(x-Math.sin(h)*14,yy+6,z-Math.cos(h)*14); armClip(x,yy+3,z,_v2); camPos.lerp(_v2,1-Math.exp(-4*dt)); camera.position.copy(camPos); camera.lookAt(x+Math.sin(h)*6,yy+2,z+Math.cos(h)*6); sky.position.copy(camera.position); return true; }
 const RIDE_INTER={label:()=>RIDE&&RIDE.req?'Stay on':(RIDE&&RIDE.kind==='bus'?'Request stop':'Get off at next station'),act:()=>{ if(RIDE) RIDE.req=!RIDE.req; sfx.tone(880,0.12,'square',0.05); }};
 function updateTransit(dt){ updateBuses(dt); updateMetro(dt); updateRide(dt); }

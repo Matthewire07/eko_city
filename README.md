@@ -237,12 +237,16 @@ node --check check.js # syntax check of the main script
 - **No real assets except characters and six cars:** everything else is code-built low-poly geometry with canvas textures.
 - **Branding:** console games avoid real brands (no LEGO, Minecraft or Subway Surfers names or characters).
 
-## 6. Ideas the user has asked about or might want next
+## 6. Eko City expansion
+- The plan for Eko City, a second, Lagos-inspired world, is in `docs/EKO_CITY_PHASE1.md`. Progress is logged in `docs/EKO_CITY_PROGRESS.md`.
+- Rule: Port Lumen must keep working unchanged; Eko City is built as a separate page that shares the engine parts.
+
+## 7. Ideas the user has asked about or might want next
 - More realism: more enterable buildings, apartments, a hospital and police station interiors, NPC routines, phone calls.
 - Better performance: lazy-build interiors on first visit, split the build across frames, fewer draw calls on phones.
 - More missions and story, more vehicles (boats, helicopter), radio DJ chatter, more Easter eggs.
 
-## 7. History of the conversation (short)
+## 8. History of the conversation (short)
 1. Started with a small Three.js city drive demo.
 2. Grew into Port Lumen with districts, traffic, peds, the race and coins.
 3. Added on-foot play, interiors, shops, jobs and money.
@@ -255,4 +259,6 @@ node --check check.js # syntax check of the main script
 10. Mobile loading safety net and Lite mode.
 11. Faster loading, buses, the metro and monorail stations.
 12. Fixed the camera at Old Town bus stops, dressed up the metro platform.
-13. Render zones for smoother frames, six real cars from the LowPoly Cars 01 pack, new Off-roader (current version).
+13. Render zones for smoother frames, six real cars from the LowPoly Cars 01 pack, new Off-roader.
+14. Fixed camera shake while walking and shadow shimmer.
+15. Eko City Phase 1: audit and plan (`docs/`), no game code changed (current version).

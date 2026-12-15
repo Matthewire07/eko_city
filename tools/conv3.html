@@ -1,0 +1,59 @@
+<!doctype html><html><body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.6.10/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSCurve.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script>
+const KEEP=['Idle','Walk','Run','Wave','Interact','HitRecieve','Punch_Right','Punch_Left','Kick_Right','Sword_Slash','Gun_Shoot','Idle_Gun_Pointing','Death','Roll'];
+function pack(json,blobs){ let off=0; const parts=[]; json.blobs=[]; for(const b of blobs){ const u=new Uint8Array(b.buffer,b.byteOffset,b.byteLength); const pad=(4-(off%4))%4; if(pad){ parts.push(new Uint8Array(pad)); off+=pad; } json.blobs.push(off); parts.push(u); off+=u.length; }
+  const js=new TextEncoder().encode(JSON.stringify(json)); const jl=js.length+((4-(js.length%4))%4); const out=new Uint8Array(4+jl+off); new DataView(out.buffer).setUint32(0,jl,true); out.set(js,4); for(let i=4+js.length;i<4+jl;i++) out[i]=32;
+  let o2=4+jl; for(const p of parts){ out.set(p,o2); o2+=p.length; } let s=''; for(let i=0;i<out.length;i+=0x8000) s+=String.fromCharCode.apply(null,out.subarray(i,i+0x8000)); return btoa(s); }
+window.convert=async(url,withAnims)=>{ window._um=[];
+  const o=await new THREE.FBXLoader().loadAsync(url); o.updateMatrixWorld(true);
+  const sk=[]; o.traverse(c=>{ if(c.isSkinnedMesh) sk.push(c); });
+  sk.sort((a,b)=>b.skeleton.bones.length-a.skeleton.bones.length);
+  const bones=[], invs=[], idxOf={};
+  sk[0].skeleton.bones.forEach(b=>{ if(idxOf[b.name]==null){ idxOf[b.name]=bones.length; bones.push(b); } }); window._dups=0;
+  const bmap=new Map(); bones.forEach((b,i)=>bmap.set(b,i));
+  // order so parents come before children isn't required; ensure parent references resolvable by name
+  const skel={bones,boneInverses:bones.map(b=>new THREE.Matrix4().copy(b.matrixWorld).invert())};
+  const geos=[], palette=[], palKey={};
+  for(const m of sk){ let g=m.geometry.clone(); const mats=Array.isArray(m.material)?m.material:[m.material];
+    if(g.index) g=g.toNonIndexed();
+    { const P0=g.attributes.position, v=new THREE.Vector3(); for(let i=0;i<P0.count;i++){ v.fromBufferAttribute(P0,i); m.boneTransform(i,v); v.applyMatrix4(m.matrixWorld); P0.setXYZ(i,v.x,v.y,v.z); } }
+    const n=g.attributes.position.count, ci=new Float32Array(n); const groups=g.groups.length?g.groups:[{start:0,count:n,materialIndex:0}];
+    for(const gr of groups){ const c=mats[gr.materialIndex].color.clone().convertLinearToSRGB(); const k=c.getHexString(); if(palKey[k]==null){ palKey[k]=palette.length; palette.push([+c.r.toFixed(3),+c.g.toFixed(3),+c.b.toFixed(3)]); } for(let i=gr.start;i<gr.start+gr.count;i++) ci[i]=palKey[k]; }
+    const si=g.attributes.skinIndex; const map=m.skeleton.bones.map(b=>{ if(idxOf[b.name]!=null) return idxOf[b.name]; window._um=(window._um||[]); window._um.push(b.name);
+      const wp=new THREE.Vector3().setFromMatrixPosition(b.matrixWorld); let best=0,bd=1e9; bones.forEach((c,ci)=>{ const d=wp.distanceTo(new THREE.Vector3().setFromMatrixPosition(c.matrixWorld)); if(d<bd){bd=d;best=ci;} }); return best; });
+    for(let i=0;i<si.count*4;i++){ si.array[i]=map[si.array[i]]??0; }
+    for(const k of Object.keys(g.attributes)) if(!['position','skinIndex','skinWeight'].includes(k)) g.deleteAttribute(k);
+    g.setAttribute('ci',new THREE.BufferAttribute(ci,1)); g.clearGroups(); geos.push(g); }
+  let merged=THREE.BufferGeometryUtils.mergeBufferGeometries(geos,false); merged=THREE.BufferGeometryUtils.mergeVertices(merged,1e-6);
+  const P=merged.attributes.position, nv=P.count; merged.computeBoundingBox(); const bb=merged.boundingBox;
+  const pos=new Int16Array(nv*3), cidx=new Uint8Array(nv), sI=new Uint8Array(nv*4), sW=new Uint8Array(nv*4);
+  const mn=bb.min.toArray(), mx=bb.max.toArray();
+  for(let i=0;i<nv;i++){ for(let a=0;a<3;a++){ const v=P.array[i*3+a]; pos[i*3+a]=Math.round(((v-mn[a])/((mx[a]-mn[a])||1))*65535-32768); }
+    cidx[i]=merged.attributes.ci.getX(i); let ws=[0,1,2,3].map(j=>merged.attributes.skinWeight.array[i*4+j]); const tot=ws.reduce((a,b)=>a+b,0)||1;
+    for(let j=0;j<4;j++){ sI[i*4+j]=merged.attributes.skinIndex.array[i*4+j]; sW[i*4+j]=Math.round(ws[j]/tot*255); } }
+  const ind=new Uint16Array(merged.index.array);
+  const json={v:1,nv,ni:ind.length,mn,mx,palette,bind:new THREE.Matrix4().toArray(),mesh:new THREE.Matrix4().toArray(),arm:new THREE.Matrix4().toArray(), diag:{bindEq:sk.every(m=>m.bindMatrix.equals(sk[0].bindMatrix)),worldEq:sk.every(m=>m.matrixWorld.equals(sk[0].matrixWorld)),sizes:sk.map(m=>m.skeleton.bones.length)},
+    bones:bones.map((b,i)=>{ let p=-1; for(let a=b.parent;a;a=a.parent){ if(a.name!==b.name&&idxOf[a.name]!=null){ p=idxOf[a.name]; break; } }
+    let t=b.position, q=b.quaternion, sc=b.scale; if(p<0){ t=new THREE.Vector3(); q=new THREE.Quaternion(); sc=new THREE.Vector3(); b.matrixWorld.decompose(t,q,sc); }
+    else { const pw=bones[p].matrixWorld, rel=new THREE.Matrix4().copy(pw).invert().multiply(b.matrixWorld); t=new THREE.Vector3(); q=new THREE.Quaternion(); sc=new THREE.Vector3(); rel.decompose(t,q,sc); }
+    return {n:b.name,p,t:t.toArray().map(v=>+v.toFixed(4)),q:q.toArray().map(v=>+v.toFixed(5)),s:sc.toArray().map(v=>+v.toFixed(4)),inv:skel.boneInverses[i].toArray().map(v=>+v.toFixed(6))}; })};
+  const out={report:{um:(window._um||[]).slice(0,12),umN:(window._um||[]).length,dups:window._dups,roots:bones.filter(b=>!bmap.has(b.parent)).length,diag:json.diag,nv,tris:ind.length/3,bones:bones.length,pal:palette.length,h:(mx[1]-mn[1]).toFixed(1)}};
+  out.model=pack(json,[pos,cidx,sI,sW,ind]);
+  if(withAnims){ const aj={clips:[]}, blobs=[]; const hips=bones[0].name;
+    for(const a of o.animations){ const nmc=a.name.replace('CharacterArmature|',''); if(!KEEP.includes(nmc)) continue; const cj={name:nmc,dur:a.duration,tracks:[]};
+      for(const t of a.tracks){ const [bn,prop]=t.name.split('.'); const isQ=prop==='quaternion'; let isP=false; if(prop==='position'){ const v=t.values; let r=0; for(let i=3;i<v.length;i++) r=Math.max(r,Math.abs(v[i]-v[i%3])); isP=r>0.02; }
+        if(!isQ&&!isP) continue; if(idxOf[bn]==null) continue; const n=t.times.length; const tt=new Uint16Array(n); for(let i=0;i<n;i++) tt[i]=Math.round(t.times[i]/a.duration*65535);
+        let vv; if(isQ){ vv=new Int16Array(n*4); for(let i=0;i<n*4;i++) vv[i]=Math.round(t.values[i]*32767); } else vv=new Float32Array(t.values);
+        cj.tracks.push({b:bn,k:isQ?'q':'p',n}); blobs.push(tt,vv); }
+      cj.pos=cj.tracks.filter(t=>t.k==='p').map(t=>t.b);
+      aj.clips.push(cj); }
+    out.anims=pack(aj,blobs); out.report.clips=aj.clips.map(c=>c.name+':'+c.tracks.length+':'+(c.pos||[]).join('/')); }
+  return out;
+};
+</script></body></html>

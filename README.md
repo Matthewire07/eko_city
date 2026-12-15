@@ -1,0 +1,241 @@
+# Port Lumen: project handoff README
+
+Give this file to a new chat together with **port-lumen.html** (the playable game) and **port-lumen-source.zip** (the source split into parts). It explains what the game is, how the code is organized, how to rebuild and test it, and what is known to be unfinished.
+
+---
+
+## 1. What Port Lumen is
+
+A GTA / Vice City–style open-world 3D game that runs in a mobile or desktop browser as **one self-contained HTML file** (about 2.3 MB). It is built with **three.js r128**, loaded from cdnjs. There is no server and no build step for the player: open the HTML file in Safari or Chrome (not a file preview).
+
+Vibe: a fictional coastal city at sunset, with neon Art Deco hotels, palms, a synthwave radio, and three playable characters.
+
+### External dependencies (loaded from the internet at runtime)
+- `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js` (required)
+- `https://cdn.jsdelivr.net/npm/fflate@0.6.10/umd/index.js` (decompresses character models; without it, characters fall back to old blocky figures)
+- Google Fonts: Chakra Petch (UI) and Pacifico (logo). These load non-blocking.
+- Desktop only, loaded after start: three.js r128 example scripts from jsdelivr (CopyShader, LuminosityHighPassShader, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass) for the bloom glow.
+
+---
+
+## 2. Feature list (what the game has right now)
+
+### City and world
+- A 9×9 grid of blocks: block size 40 m, roads 14 m, pitch 54 m. The paved city spans ±250 m, with a beach and sea to the south (+z).
+- **Districts:**
+  - Downtown: glass towers, Lumen Plaza with a fountain, an LED screen and a sculpture.
+  - Midtown: shops with signs, awnings and rooftop billboards.
+  - Old Town: pastel row houses, plus a market with a working clock tower.
+  - Maple Heights: suburbs with houses, pools, the Sunstop gas station and a playground.
+  - Harbor District: warehouses, containers, oil tanks, chimneys with smoke, cranes and a cargo ship.
+  - Beachfront ("Ocean Drive"): Art Deco hotels with neon, plus Club Neon.
+  - Sunset Beach and the Pier: Ferris wheel, carousel, food stalls, and a lighthouse with a sweeping beam.
+  - Lumen Arena stadium, Lakeside Park and the Stunt Yard with ramps.
+- **Outskirts:** hills, a pine forest, fields, wind turbines and a radio tower. In the sky there's a plane, a helicopter, hot air balloons, clouds and a flying pig balloon.
+- **Elevated monorail:** a loop around downtown with 3 stations.
+- **Day and night:** a 10-minute cycle with a custom sky shader (stars, moon), lit windows, streetlight pools, neon, and a bloom glow on desktop High.
+- **Weather:** clear, rain (particles and sound) and fog.
+- **Traffic:** about 30 AI cars, taxis, vans and buses (15 in phone Lite mode) on the road grid. They turn at intersections and obey working traffic lights. Parked cars line the curbs.
+- **Pedestrians:** real animated characters, recycled around the player (30 on desktop, 11 on phones). They walk sidewalks, talk in speech bubbles, react to honks and bumps, fight back or flee when attacked, and carry umbrellas in rain.
+
+### Characters (from the user's uploaded Quaternius "Ultimate Modular Men/Women" packs, CC0)
+- **All 21 models are embedded:** 11 men (Adventurer, Spacesuit, Beach, Suit, Casual_2, Farmer, Casual_Hoodie, King, Punk, Swat, Worker) and 10 women (Adventurer, Casual, Formal, Medieval, Punk, SciFi, Soldier, Suit, Witch, Worker).
+- **Animations kept:** Idle, Walk, Run, Wave, Interact, HitRecieve, Punch_Right, Punch_Left, Kick_Right, Sword_Slash, Gun_Shoot, Idle_Gun_Pointing, Death, Roll. All men share the men's Punk animation set; all women share the women's Punk set.
+- **Three playable characters, GTA V-style switching:**
+  - **Marco** (m_casual_hoodie, coupe, downtown)
+  - **Jade** (w_punk, sports car, harbor)
+  - **Ray** (m_beach, buggy, beach, starts on foot)
+  - Each has their own cash, outfit, owned cars and position.
+  - Switching uses a sky-cam transition: the camera rises to 230 m in greyscale, pans across, then drops to the new character.
+- **Threads clothing store:** sells full outfits, meaning any pack model of your character's gender.
+
+### Driving
+- **Vehicles:** coupe, sports, pickup, buggy, muscle and motorbike (owned or bought at Lumen Motors). Taxi, van and bus can be stolen.
+- **Detailed low-poly models:** sloped windshields (wedge parts), wheel arches, grilles, mirrors, plates and exhausts. The driver door animates.
+- **Physics and effects:** arcade physics with drift (handbrake), boost/nitro, ramps and air time, and skid marks. Also tire smoke, exhaust puffs, landing suspension bounce, night headlight beams, and car damage that smokes (repair at Turbo Mods).
+- **Getting in:** your character walks to the door, it opens, and they climb in.
+- **Carjacking:** take any stopped or slow AI car. The driver gets pulled out and flees or fights. Abandoned cars stay where you left them and can be re-entered.
+- **Turbo Mods:** paint, engine and nitro upgrades, repairs, a respray that clears your wanted level, and golden paint once all gnomes are found.
+- **Car radio:** procedural Web Audio synthwave on two stations, Flash 85 and Lumen Chill.
+
+### On foot, combat and crime (cartoon style, no gore)
+- **Movement:** camera-relative walk, sprint and jump; taunting and insults; pick up and throw physics props (cones, bins, crates, beach balls).
+- **Weapons:** fists, bat, pistol and SMG, held in the right hand and attached to the `WristR` bone. Attacks auto-aim and show tracers.
+- **Health:** health and armor bars. At zero you're "Wasted" and wake at the hospital, paying a bill.
+- **Wanted level (1–5 stars):** police cars chase you; at 2 or more stars, officers on foot (SWAT model) chase and shoot. At 1 star you're "Busted" if they catch you.
+- **Robbery:** with a weapon out, rob the till at Café Orbit, Threads, Pixel Arcade, Club Neon's bar or Lumen Arms. You can also mug pedestrians.
+- **Lumen Arms gun shop:** bat, pistol, SMG, ammo, armor and first aid.
+- **Pickups around the city:** cash, health, armor, ammo and weapons.
+
+### Places you can enter (interiors are built far away at z ≈ -2300 and you're teleported there)
+- **Shops and venues:** Café Orbit, Threads, Lumen Motors (5 cars on turntables), Pixel Arcade, Lumen Arms, and Club Neon (dance floor and bar; buy the club for $5,000 for passive income).
+- **Your House:**
+  - The bed lets you sleep and saves the game.
+  - The desk saves the game.
+  - The TV has 4 channels.
+  - The console runs 5 games (listed below).
+
+### Jobs and activities
+- **Dot** (plaza): courier jobs. **Rex** (docks): cargo runs. **Sal** (stunt yard): air-time challenges.
+- A 10-checkpoint city race and 57 coins.
+
+### Secrets
+- **12 Easter eggs:** UFO at night, giant rubber duck, monolith, message in a bottle, clock tower ghost at midnight, sunken car, dancing crabs, a figure in the fog, the developer's door, "HI MOM" in the sand, a golden trophy, and the flying pig.
+- **12 garden gnomes:** collectibles that unlock golden paint.
+- **4 unique stunt jumps:** pink ramps with slow motion and a bonus.
+
+### Public transport
+- **Bus Line 1:** 2 buses on a rectangular loop with 8 stops. Wait, board for $2, ride with a follow camera, request a stop.
+- **Lumen Metro (underground):** stations at Central, Old Town, Beachfront and Harbor. Go down to a platform where trains arrive, choose a destination ($3), ride inside the carriage, then exit at the other station.
+- **Monorail:** West, East and South elevated stations. Take the stairs, wait on the platform, board ($2), get off at the next station.
+
+### UI
+- **Top-left status card:** character, cash, wanted stars, health/armor, weapon, speed, boost/stamina.
+- **Icon buttons:** Menu, Phone, Switch character.
+- **Minimap:** rotating, top right. Tap it, or press **M**, for the full-screen GTA-style map with pan, zoom and tap-to-set-waypoint.
+- **Context action button:** "Get in car", "Talk", "Enter…" and so on.
+- **Speech bubbles, dialog cards and toasts.**
+- **Phone:** map, call Dot/Rex, radio, camera/photo mode, secrets, call my car.
+- **Menu:** vehicles, driving camera, on-foot camera, radio, time, weather, graphics, and actions.
+- **Phone controls:** a floating joystick plus context buttons. Driving: Gas, Brake, Boost, Drift. On foot: Attack, Weapon, Taunt, Jump, Sprint.
+- **Cameras:**
+  - Driving: Chase, High, Hood, Orbit, Bumper, Cinematic, Top-down.
+  - On foot: Normal, Over the shoulder, Far, First person, Top-down.
+
+### Console games (in Your House, via "Play console")
+1. **Neon Dash:** a Subway Surfers / Temple Run–style endless runner. 3 lanes, jump, roll, train roofs with ramps, moving trains, a chasing guard, magnet / double coins / super jump power-ups, and a saved high score.
+2. **Brick Racers:** a LEGO-style kart racer (original, no LEGO branding). Studded track, 6 karts, 3 laps, boost pads, drift boost, jump bumps, kart-to-kart impulse collisions and spin-outs, and breakable brick stacks with physics debris.
+3. **Brick Heroes:** a brick-style superhero open world. Hero "Nova Bolt" can fly, punch and use laser vision. It has a 4-chapter story (bank robbery, rooftop rescue, drone swarm, Doctor Static's Mega-Mech boss), smashable props that drop studs, knockback physics and a super landing.
+4. **Blockcraft:** a Minecraft-style voxel game. 192×192×80 world with biomes, caves, ores, trees, chunk meshing with ambient occlusion, 38 blocks, Survival (health, mining time, crafting) and Creative (flying), pigs, sheep and zombies, TNT, day and night, and saving.
+5. **Air Hockey:** against the computer.
+
+### Save system (localStorage, per browser)
+- `portlumen-save-v1`: cash, outfits, owned cars, upgrades, paint, coins, characters, weapons, ammo, secrets, gnomes, stunts and the club.
+- `portlumen-best`: race best time.
+- `blockcraft-v2`, `brickheroes` and `neondash-best`: per-game saves.
+
+---
+
+## 3. Controls
+
+| Action | Keyboard | Phone |
+|---|---|---|
+| Move / drive | WASD or arrows | Joystick (left) |
+| Gas / brake (car) | W / S | Gas / Brake buttons |
+| Boost / sprint | Shift | Boost / Sprint |
+| Drift / jump | Space | Drift / Jump |
+| Interact / talk / enter | E | Context button |
+| Get in or out of car, steal car | F | Context button |
+| Attack | K or mouse click | Attack |
+| Switch weapon (on foot) / radio (in car) | Q | Weapon |
+| Taunt | X | Taunt |
+| Horn | H | Phone or menu |
+| Camera | C, mouse drag, scroll wheel | Drag the screen |
+| Full map | M | Tap the minimap |
+| Phone | P | Phone icon |
+| Switch character | Tab, or 1 / 2 / 3 | People icon |
+| Time / weather | T / R | Menu |
+| Race / reset car | G / Enter | Menu |
+| Sound | N | Menu |
+| Menu | Esc | Menu icon |
+
+---
+
+## 4. Source code layout (inside port-lumen-source.zip)
+
+The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembled from parts **in this exact order** by `build.py`:
+
+| File | Contents |
+|---|---|
+| `src/p1.html` | `<head>`, all CSS, HUD/controls/overlay markup, three.js script tag, ends with an opening `<script>` |
+| `src/assets.html` | fflate script and `window.PL_CHARS = {...}`: 21 character models plus `_am` / `_aw` animation sets (zlib + base64, custom binary format) |
+| `src/p2.js` | Utilities, seeded RNG, layout constants, districts, renderer and `LITE` mode, sky shader, lights, canvas textures, materials, geometry templates, **Batcher** (merges static geometry per material per 220 m chunk), `put` / `box` / `fbox`, collision grids (`grid` for cars, `wgrid` for walking), ramps and `groundH` |
+| `src/p3.js` | Vehicle definitions (`VEH`), `vparts()` vehicle mesh builder, static cars, registries (trees, streetlights…), ground, road markings, all city block builders |
+| `src/p4.js` | Waterfront, pier, Ferris wheel, carousel, lighthouse, dock and ship, boats, monorail track and train, outskirts, clouds, air traffic, water, instanced trees, lights and traffic lights, parked cars, `SPAWN` |
+| `src/p5.js` | Player car physics (`updatePlayer`), collisions, AI traffic (`buildAI` / `updateAI`), old block peds (unused), coins, race |
+| `src/p6a.js` | Audio (`sfx`), environment and time of day (`updateEnv`), camera (`updateCamera`), particles, world animation (`updateWorld`), minimap, menu/UI (`GROUPS`, `renderPanel`), keyboard input, HUD, **main loop `frame()`** |
+| `src/p7.js` | Open-world layer: state, save/load, money, on-foot avatar (`av`, `updateAvatar`), fades, dialogs, waypoints, jobs, interactables (`INTER` / `addInter` / `updateInteract`), conversations, shop menus, shop buildings (`SHOP_BUILD`, `shopFront`), interiors (`room()`), NPCs |
+| `src/p8.js` | Vice layer: neon, Art Deco beachfront, instanced palms, procedural radio, police cars and wanted level, phone, photo mode, Club Neon, bloom (loaded lazily on desktop) |
+| `src/p9.js` | Joystick, camera drag, speech bubbles, street-life reactions, **three-character system** (`CHARS`), TV, console overlay (`OV`), Air Hockey, old Blockcraft (unused) |
+| `src/p10.js` | **Real characters**: decodes `PL_CHARS`, `makePerson()` (skinned mesh plus `AnimationMixer`, with `play` / `gesture` / `anim`), pedestrian pool, outfit store |
+| `src/p11.js` | Blockcraft 2 (voxel engine) |
+| `src/p12.js` | GTA layer: health/armor, weapons and combat, ped fights, police on foot, pickups, physics props, car doors, entering and carjacking, robbery, Lumen Arms |
+| `src/p13.js` | Brick games kit (`brickKit`, `brickStage`), Brick Racers, Brick Heroes |
+| `src/p14.js` | Vehicles 2 (new models, muscle, bike), vehicle FX, damage, extra cameras (`camExtra`), slow motion and unique stunts, GTA switch (`switchChar`, `switchCam`), full map (`MAPV`), Easter eggs and gnomes |
+| `src/p15.js` | Neon Dash runner, final `consoleMenu()` |
+| `src/p16.js` | Public transport: buses, monorail stations, metro (`RIDE` state) |
+| `src/p6b.js` | Error and Lite-mode safety net, `window.__pl` test hooks, **build sequence** (`buildGround` … `buildMinimap`), init, starts `frame()` |
+
+**Important conventions**
+- Later parts **override** earlier functions on purpose. Some old function declarations were renamed `…Old` / `…V1`; others are wrapped by reassignment (for example `enterCar = function(){…}` in p8 and p14, plus `setVehicle`, `exitCar`, `impact` and `honk`).
+- Anything that must exist **before the build sequence runs** (for example new `SHOP_BUILD` entries or `SPECIAL` blocks) belongs in a part that comes before `p6b.js`.
+- `const` / `let` objects referenced by **earlier** parts at load time cause "Cannot access X before initialization". Use literals or `var` in that case. This bug has happened several times.
+- Static city geometry goes through `put` / `box` / `fbox` into the Batcher `SB` and must be added **before** `SB.build(scene)`.
+- `box()` and `fbox()` automatically register **walking walls** (anything taller than 2.2 m at ground level). Block slabs are `'slab'` blockers (cars only). Use `wb(x, z, w, d)` for walk-only blockers.
+- **Coordinates:** +z is south toward the sea, `heading` 0 faces +z, `rot(ry, lx, lz)` rotates local offsets, and `LINES[]` holds the road centerlines.
+- **Globals worth knowing:**
+  - Player car: `pos`, `vel`, `heading`, `y`, `player`.
+  - Avatar: `av`; `onFoot`, `indoor`.
+  - Camera focus: `FX`, `FZ`, `FY`, `FH`.
+  - Game state: `state`, `wanted`, `mission`, `RIDE`.
+  - Time of day `tod`, plus `night` and `envLit`.
+  - Input: `keys`, `IN` (joystick).
+  - Collections: `PEDS`, `AIS`, `BUSES`, `NPCS`, `INTER`, `INTERIORS`.
+
+### Rebuild
+```
+python3 build.py      # writes port-lumen.html next to build.py (and check.js)
+node --check check.js # syntax check of the main script
+```
+
+### Testing approach that worked
+- Use Playwright with Chromium and the flags `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`. For phone testing, use a mobile context (390×844, touch). WebKit (`playwright install webkit`) checks Safari compatibility.
+- Software rendering is very slow, so call `__pl.low()` first and give the game long waits.
+- **Test hooks in `window.__pl`:**
+  - World and time: `pose(x,z,h)`, `tod(t)`, `weather(w)`, `cam(m)`.
+  - Avatar and places: `foot()`, `walkTo(x,z,h)`, `inside(id)`, `dlg()`.
+  - Combat: `wanted(n)`, `wanted5()`, `gun()`, `atk()`.
+  - Console games: `bc()`, `br()`, `bh()`, `nd()`.
+  - Transport: `metro(i)`, `atStop()`, `tr()`.
+  - Debug: `mem()`, `info()`, `key(code)`, `low()`.
+  - `window.__prof` records load-step timings.
+
+### Character asset pipeline (`tools/`)
+- `conv3.html`, served over http, loads an FBX with three.js FBXLoader in headless Chromium.
+- **Mesh conversion:** it bakes each skinned mesh to its rest pose with `boneTransform` and merges all parts into one geometry. Bones are deduplicated by name, because the packs contain duplicate skeletons whose parent links are broken. Parents are resolved by walking up to the nearest named ancestor. Bone inverses are recomputed and positions quantized to int16.
+- **Colors** come from a material palette (converted linear → sRGB). Skin weights are stored as uint8.
+- **Animations:** quaternion tracks as int16, plus position tracks only where they move. The moving feet (FootL / FootR) are needed, otherwise legs "stick to the ground". `Root` tracks are skipped at runtime.
+- Output is a small binary (a JSON header plus blobs), then zlib + base64 into `assets.html`. `charlib.js` / `p10.js` show the runtime decoder.
+- Converted models are about 100 KB each; animation sets are about 140 KB.
+
+---
+
+## 5. Known issues and limits (be honest with the user about these)
+- **Loading on phones:** in a 4× CPU-throttled simulation it takes about 7 s plus network. Parsing the 2.3 MB file is the biggest cost.
+- **Lite mode:** turns on automatically on touch devices (no shadows or bloom, fewer objects). The user can switch to Medium or High in the menu. `?lite=1` forces it, and the error screen offers a Lite reload.
+- **Untested end to end:** full bus, metro and monorail rides, the motorbike rider pose (the avatar is just parented to the bike), every Easter egg trigger, and the Brick Heroes physics.
+- **Rough spots:**
+  - Bus stops on narrow Old Town sidewalks can trap the camera between buildings.
+  - The metro platform looks plain.
+  - Officers and fleeing peds use simple steering, not pathfinding.
+  - Cars cannot drive on sidewalks, so you can't run over peds (by design).
+- **No real assets except characters:** everything else is code-built low-poly geometry with canvas textures.
+- **Branding:** console games avoid real brands (no LEGO, Minecraft or Subway Surfers names or characters).
+
+## 6. Ideas the user has asked about or might want next
+- More realism: more enterable buildings, apartments, a hospital and police station interiors, NPC routines, phone calls.
+- Better performance: lazy-build interiors on first visit, split the build across frames, fewer draw calls on phones.
+- More missions and story, more vehicles (boats, helicopter), radio DJ chatter, more Easter eggs.
+
+## 7. History of the conversation (short)
+1. Started with a small Three.js city drive demo.
+2. Grew into Port Lumen with districts, traffic, peds, the race and coins.
+3. Added on-foot play, interiors, shops, jobs and money.
+4. Vice City styling, the radio, police and Club Neon.
+5. Joystick controls, 3 characters, insults, TV, Air Hockey and Blockcraft.
+6. The user uploaded the Quaternius character packs, converted and integrated, and Blockcraft 2 was built.
+7. Fixed slow mobile loading and legs sticking to the ground.
+8. Added weapons, combat, robbery, pickups, physics props, carjacking, Brick Racers and Brick Heroes.
+9. Added Easter eggs, the full map, the GTA switch, Vehicles 2, cameras, Neon Dash and physics in the console games.
+10. Mobile loading safety net and Lite mode.
+11. Faster loading, buses, the metro and monorail stations (current version).

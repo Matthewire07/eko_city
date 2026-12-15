@@ -107,22 +107,26 @@ function updateAvatar(dt){
 }
 // ---- camera spring arm: march from the pivot (head) toward the wanted camera spot, stop short of walls and camera-only obstacles ----
 const _cfv=new T.Vector3(), _cbl=[];
+// camera arm: fraction (0..1) of the way from the pivot to (x,y,z) the camera can go before it meets a wall.
+// Thin things (poles, trees) are ignored so the camera does not snap in and out while you walk past them.
+function camHit(qx,qy,qz){ for(const b of walkNear(qx,qz,0.3)) if(!b.noCam&&qy<b.h&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1&&(b.x1-b.x0>0.7||b.z1-b.z0>0.7)) return true;
+  for(const b of _cbl) if(qy>b.y0&&qy<b.y1&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1) return true; return false; }
 function armT(px,py,pz,x,y,z){ const dx=x-px, dy=y-py, dz=z-pz, L=Math.hypot(dx,dz); if(L<0.3) return 1;
   const ux=dx/L*0.35, uz=dz/L*0.35, n=Math.ceil(L/0.2); _cbl.length=0;
   for(const b of CAMBLK) if(b.x1>Math.min(px,x)-1&&b.x0<Math.max(px,x)+1&&b.z1>Math.min(pz,z)-1&&b.z0<Math.max(pz,z)+1) _cbl.push(b);
-  for(let i=1;i<=n;i++){ const f=i/n, qx=px+dx*f+ux, qz=pz+dz*f+uz, qy=py+dy*f;
-    let hit=false; for(const b of walkNear(qx,qz,0.3)) if(!b.noCam&&qy<b.h&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; } if(!hit) for(const b of _cbl) if(qy>b.y0&&qy<b.y1&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; }
-    if(hit) return (i-1)/n; }
+  const hitAt=f=>camHit(px+dx*f+ux,py+dy*f,pz+dz*f+uz);
+  for(let i=1;i<=n;i++) if(hitAt(i/n)){ // refine between the last clear step and the hit, so the distance changes smoothly
+    let lo=(i-1)/n, hi=i/n; for(let k=0;k<6;k++){ const m=(lo+hi)/2; if(hitAt(m)) hi=m; else lo=m; } return lo; }
   return 1; }
-function armClip(px,py,pz,v){ const t=armT(px,py,pz,v.x,v.y,v.z); v.set(px+(v.x-px)*t,py+(v.y-py)*t,pz+(v.z-pz)*t); return t; }
-// on foot: clip the camera, and when standing still with the view blocked, swing round to the nearest open angle
-function footArm(dt,py,des){ const px=av.x, pz=av.z; des(camYaw,_v2); const t=armT(px,py,pz,_v2.x,_v2.y,_v2.z);
-  if(t<0.55&&simTime-IN.lastDrag>1.4&&av.spd<1.5&&!av.auto){ let best=null;
+function armClip(px,py,pz,v){ const t=armT(px,py,pz,v.x,v.y,v.z); if(t<1) v.set(px+(v.x-px)*t,py+(v.y-py)*t,pz+(v.z-pz)*t); return t; }
+// on foot: puts the wanted camera spot in _v2. When standing still with the view blocked, swings round to the nearest open angle.
+// The camera then follows at a steady rate and is clipped afterwards (camAfter), so walking never changes how fast it follows.
+function footArm(dt,py,des){ const px=av.x, pz=av.z; des(camYaw,_v2);
+  if(simTime-IN.lastDrag>1.4&&av.spd<1.5&&!av.auto&&armT(px,py,pz,_v2.x,_v2.y,_v2.z)<0.55){ let best=null;
     for(let k=1;k<=9&&best===null;k++) for(const sg of [1,-1]){ const yw=camYaw+sg*k*0.35; des(yw,_cfv); if(armT(px,py,pz,_cfv.x,_cfv.y,_cfv.z)>0.92){ best=yw; break; } }
     if(best!==null) camYaw=angLerp(camYaw,best,1-Math.exp(-3*dt)); }
-  _v2.set(px+(_v2.x-px)*t,py+(_v2.y-py)*t,pz+(_v2.z-pz)*t);
-  // pull in fast (never show the inside of a wall), ease back out slowly
-  return Math.hypot(_v2.x-px,_v2.z-pz)<Math.hypot(camPos.x-px,camPos.z-pz)-0.2?30:8; }
+  return 8; }
+function camAfter(py){ armClip(av.x,py,av.z,camPos); }
 function snapAvatarCam(){ camYaw=av.h;  camPos.set(av.x-Math.sin(av.h)*4.8,av.y+3.2,av.z-Math.cos(av.h)*4.8); if(!indoor) armClip(av.x,av.y+1.5,av.z,camPos); camLook.set(av.x,av.y+1.5,av.z); }
 function avatarCamera(dt){
   camera.fov=lerp(camera.fov,baseFov,Math.min(1,dt*4)); camera.updateProjectionMatrix();
@@ -133,7 +137,7 @@ function avatarCamera(dt){
     // rooms with pillars (the metro) use the wall-aware arm; other rooms keep the simple clamp
     if(I.ceil) rate=footArm(dt,av.y+1.5,des); else des(camYaw,_v2); }
   else rate=footArm(dt,av.y+1.5,(yw,o)=>o.set(av.x-Math.sin(yw)*back,av.y+up,av.z-Math.cos(yw)*back));
-  camPos.lerp(_v2,1-Math.exp(-rate*dt)); camLook.lerp(_v3.set(av.x,av.y+1.45,av.z),1-Math.exp(-12*dt));
+  camPos.lerp(_v2,1-Math.exp(-rate*dt)); if(!indoor||indoor.ceil) camAfter(av.y+1.5); camLook.lerp(_v3.set(av.x,av.y+1.45,av.z),1-Math.exp(-12*dt));
   camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position);
 }
 

@@ -44,7 +44,7 @@ function npc(o){ const p=makePerson(o); p.g.position.set(o.x,o.y||0,o.z); p.g.ro
 // ---------- avatar ----------
 const av={p:makePerson(state.outfit),x:0,z:0,y:0,h:0,vy:0,ground:true,st:1,spd:0,buff:0,jh:false,bump:0};
 av.p.g.visible=false; scene.add(av.p.g);
-function footY(x,z){ if(indoor) return 0; if(av.onPlat&&Math.abs(x-av.onPlat.cx)<14&&Math.abs(z-av.onPlat.cz)<14) return av.onPlat.Y; const i=Math.round(x/P), j=Math.round(z/P);
+function footY(x,z){ if(indoor) return indoor.fy||0; if(av.onPlat&&Math.abs(x-av.onPlat.cx)<14&&Math.abs(z-av.onPlat.cz)<14) return av.onPlat.Y; const i=Math.round(x/P), j=Math.round(z/P);
   if(Math.abs(i)<=N&&Math.abs(j)<=N&&SPECIAL[i+','+j]!=='stunt'&&Math.abs(x-i*P)<=BLK/2&&Math.abs(z-j*P)<=BLK/2) return SW; return groundH(x,z); }
 const _wn=[];
 function walkNear(x,z,r){ _wn.length=0; const i0=Math.floor((x-r)/CELL),i1=Math.floor((x+r)/CELL),j0=Math.floor((z-r)/CELL),j1=Math.floor((z+r)/CELL);
@@ -111,7 +111,7 @@ function armT(px,py,pz,x,y,z){ const dx=x-px, dy=y-py, dz=z-pz, L=Math.hypot(dx,
   const ux=dx/L*0.35, uz=dz/L*0.35, n=Math.ceil(L/0.2); _cbl.length=0;
   for(const b of CAMBLK) if(b.x1>Math.min(px,x)-1&&b.x0<Math.max(px,x)+1&&b.z1>Math.min(pz,z)-1&&b.z0<Math.max(pz,z)+1) _cbl.push(b);
   for(let i=1;i<=n;i++){ const f=i/n, qx=px+dx*f+ux, qz=pz+dz*f+uz, qy=py+dy*f;
-    let hit=insideWall(qx,qz,qy); if(!hit) for(const b of _cbl) if(qy>b.y0&&qy<b.y1&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; }
+    let hit=false; for(const b of walkNear(qx,qz,0.3)) if(!b.noCam&&qy<b.h&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; } if(!hit) for(const b of _cbl) if(qy>b.y0&&qy<b.y1&&qx>b.x0&&qx<b.x1&&qz>b.z0&&qz<b.z1){ hit=true; break; }
     if(hit) return (i-1)/n; }
   return 1; }
 function armClip(px,py,pz,v){ const t=armT(px,py,pz,v.x,v.y,v.z); v.set(px+(v.x-px)*t,py+(v.y-py)*t,pz+(v.z-pz)*t); return t; }
@@ -129,7 +129,9 @@ function avatarCamera(dt){
   if(simTime-IN.lastDrag>1.4&&av.spd>1.5) camYaw=angLerp(camYaw,av.h,1-Math.exp(-1.1*dt));
   const cp=indoor?Math.max(camPitch,0.45):camPitch, back=(indoor?4.6:5.4)*IN.zoom*Math.cos(cp), up=1.5+(indoor?4.6:5.4)*IN.zoom*Math.sin(cp);
   let rate=8;
-  if(indoor){ const fx=Math.sin(camYaw), fz=Math.cos(camYaw), I=indoor; _v2.set(av.x-fx*back,av.y+up,av.z-fz*back); _v2.x=clamp(_v2.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); _v2.z=clamp(_v2.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); }
+  if(indoor){ const I=indoor, des=(yw,o)=>{ o.set(av.x-Math.sin(yw)*back,av.y+up,av.z-Math.cos(yw)*back); o.x=clamp(o.x,I.cx-I.W/2+0.6,I.cx+I.W/2-0.6); o.z=clamp(o.z,I.cz-I.D/2+0.6,I.cz+I.D/2-0.6); if(I.ceil) o.y=Math.min(o.y,I.ceil); };
+    // rooms with pillars (the metro) use the wall-aware arm; other rooms keep the simple clamp
+    if(I.ceil) rate=footArm(dt,av.y+1.5,des); else des(camYaw,_v2); }
   else rate=footArm(dt,av.y+1.5,(yw,o)=>o.set(av.x-Math.sin(yw)*back,av.y+up,av.z-Math.cos(yw)*back));
   camPos.lerp(_v2,1-Math.exp(-rate*dt)); camLook.lerp(_v3.set(av.x,av.y+1.45,av.z),1-Math.exp(-12*dt));
   camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position);
@@ -322,9 +324,9 @@ const SHOP_BUILD={
 
 // ---------- interiors ----------
 const INTERIORS={}, SHOWCARS=[]; const IBASE={x:-900,z:-2300};
-function room(id,name,k,W,D,floorC,wallC,floorMat='lam'){
+function room(id,name,k,W,D,floorC,wallC,floorMat='lam',pitD=0){
   const cx=IBASE.x+k*90, cz=IBASE.z;
-  box(floorMat,floorC,cx,-0.1,cz,W,0.12,D);
+  box(floorMat,floorC,cx,-0.1,cz+pitD/2,W,0.12,D-pitD);
   box('lam',wallC,cx,0,cz-D/2,W,5,0.4); box('lam',wallC,cx-W/2,0,cz,0.4,5,D); box('lam',wallC,cx+W/2,0,cz,0.4,5,D);
   const seg=(W-2.6)/2; for(const s of [-1,1]) box('lam',wallC,cx+s*(1.3+seg/2),0,cz+D/2,seg,5,0.4);
   box('lam',wallC,cx,3.2,cz+D/2,2.6,1.8,0.4); put('glow','box','#fffaf0',cx,1.6,cz+D/2+0.15,2.6,3.2,0.05);

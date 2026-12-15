@@ -63,6 +63,68 @@ const monoReady=st=>monoDwell>0&&MONO_TARGETS.cur===st;
 function monoSpeed(dt){ if(monoDwell>0){ monoDwell-=dt; return 0; } const sNow=((trainS%RAIL.len)+RAIL.len)%RAIL.len;
   let best=null,bd=1e9; for(const st of MONO_ST){ if(st===MONO_TARGETS.last&&((st.tgt-sNow+RAIL.len)%RAIL.len)>RAIL.len-5) continue; const d=((st.tgt-sNow)%RAIL.len+RAIL.len)%RAIL.len; if(d<bd){ bd=d; best=st; } }
   let v=14; if(best&&bd<34) v=Math.max(1.2,bd*0.45); if(best&&bd<0.25){ trainS+=bd; monoDwell=8; MONO_TARGETS.cur=best; MONO_TARGETS.last=best; sfx.tone(523,0.25,'sine',0.04); return 0; } monoV=lerp(monoV,v,Math.min(1,dt*2)); return monoV; }
+// ---------- metro station dressing ----------
+let routeC=null, routeT=null, metroPostersDone=false;
+function tiledPlane(w,h,tw,th){ const g=new T.PlaneGeometry(w,h), uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*w/tw,uv.getY(i)*h/th); return ni(g); }
+function metroTextures(){ if(M.mtile) return;
+  const tc=mkC(256,128), t=tc.getContext('2d'); t.fillStyle='#c9cdd0'; t.fillRect(0,0,256,128);
+  for(let r=0;r<8;r++) for(let c=-1;c<9;c++){ const x=c*32+(r%2?16:0), l=93+Math.random()*4; t.fillStyle=`hsl(45,22%,${l}%)`; t.fillRect(x+1,r*16+1,30,14); t.fillStyle='rgba(255,255,255,0.55)'; t.fillRect(x+2,r*16+2,27,2); }
+  M.mtile=new T.MeshLambertMaterial({map:tex(tc),emissive:0x1a1a18});
+  const fc=mkC(256,256), f=fc.getContext('2d'); f.fillStyle='#bdb6aa'; f.fillRect(0,0,256,256); const chips=['#8f877b','#d9d3c7','#a69a86','#6f7a76','#c7b9a0','#ece7dc'];
+  for(let i=0;i<1400;i++){ f.fillStyle=chips[i%chips.length]; const s=1+Math.random()*2.5; f.fillRect(Math.random()*256,Math.random()*256,s,s); }
+  f.fillStyle='#9e978b'; f.fillRect(0,0,256,2); f.fillRect(0,0,2,256); f.fillRect(0,127,256,2); f.fillRect(127,0,2,256);
+  M.mfloor=new T.MeshLambertMaterial({map:tex(fc)});
+  const ac=mkC(64,64), a=ac.getContext('2d'); a.fillStyle='#f2c230'; a.fillRect(0,0,64,64); a.fillStyle='#d6a51c'; for(const x of [16,48]) for(const y of [16,48]){ a.beginPath(); a.arc(x,y,9,0,TAU); a.fill(); }
+  M.mtact=new T.MeshLambertMaterial({map:tex(ac)});
+  for(let i=0;i<6;i++){ const c=mkC(256,384); const tx=new T.CanvasTexture(c); tx.anisotropy=maxAniso; M['mpost'+i]=new T.MeshLambertMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:0.45}); M['mpost'+i].userData.c=c; }
+  drawPosters(); }
+function drawPosters(){ const F='"Chakra Petch",sans-serif';
+  const P=[
+    g=>{ const gr=g.createLinearGradient(0,0,0,384); gr.addColorStop(0,'#1a0633'); gr.addColorStop(1,'#ff4fa3'); g.fillStyle=gr; g.fillRect(0,0,256,384);
+      g.strokeStyle='#5ef2ff'; g.lineWidth=4; for(let i=0;i<6;i++){ g.beginPath(); g.moveTo(0,250+i*22); g.lineTo(256,250+i*22); g.stroke(); }
+      g.fillStyle='#fff'; g.shadowColor='#ff4fa3'; g.shadowBlur=18; g.font='700 50px '+F; g.fillText('CLUB',128,90); g.fillText('NEON',128,145); g.shadowBlur=0; g.font='600 20px '+F; g.fillText('Tonight · Ocean Drive',128,200); },
+    g=>{ const gr=g.createLinearGradient(0,0,0,384); gr.addColorStop(0,'#ff7e5f'); gr.addColorStop(0.6,'#feb47b'); gr.addColorStop(1,'#2b1055'); g.fillStyle=gr; g.fillRect(0,0,256,384);
+      g.fillStyle='#ffd34d'; g.beginPath(); g.arc(128,230,70,Math.PI,0); g.fill(); g.fillStyle='#2b1055'; for(let i=0;i<5;i++) g.fillRect(58,180+i*11,140,3+i);
+      g.fillStyle='#2b1055'; g.font='700 46px '+F; g.fillText('FLASH 85',128,80); g.font='600 22px '+F; g.fillText('Hits all night',128,118); g.fillStyle='#fff'; g.fillText('85.0 FM',128,330); },
+    g=>{ g.fillStyle='#22b3b3'; g.fillRect(0,0,256,384); g.fillStyle='#e8433a'; g.fillRect(40,200,176,44); g.fillRect(78,172,100,34); g.fillStyle='#bfe3ff'; g.fillRect(88,178,80,24);
+      g.fillStyle='#1d1f22'; for(const x of [78,178]){ g.beginPath(); g.arc(x,246,18,0,TAU); g.fill(); }
+      g.fillStyle='#fff'; g.font='700 40px '+F; g.fillText('LUMEN',128,80); g.fillText('MOTORS',128,122); g.font='600 22px '+F; g.fillText('Drive the dream',128,320); },
+    g=>{ g.fillStyle='#f3e6cf'; g.fillRect(0,0,256,384); g.fillStyle='#6b3e26'; g.fillRect(84,180,88,80); g.beginPath(); g.arc(172,215,20,-HP,HP); g.lineWidth=10; g.strokeStyle='#6b3e26'; g.stroke();
+      g.strokeStyle='#b08968'; g.lineWidth=4; for(const x of [108,128,148]){ g.beginPath(); g.moveTo(x,165); g.bezierCurveTo(x-10,150,x+10,140,x,125); g.stroke(); }
+      g.fillStyle='#6b3e26'; g.font='700 40px '+F; g.fillText('CAFÉ',128,62); g.fillText('ORBIT',128,102); g.font='600 21px '+F; g.fillText('Out of this world',128,320); },
+    g=>{ const gr=g.createLinearGradient(0,0,0,240); gr.addColorStop(0,'#5ec8ff'); gr.addColorStop(1,'#ffd6a5'); g.fillStyle=gr; g.fillRect(0,0,256,240); g.fillStyle='#1e88e5'; g.fillRect(0,240,256,60); g.fillStyle='#f5deb3'; g.fillRect(0,300,256,84);
+      g.strokeStyle='#6b4a2e'; g.lineWidth=8; g.beginPath(); g.moveTo(190,320); g.quadraticCurveTo(200,240,180,170); g.stroke(); g.fillStyle='#2e8b57'; for(let i=0;i<5;i++){ g.beginPath(); g.ellipse(180,170,48,12,i*0.63,0,TAU); g.fill(); }
+      g.fillStyle='#fff'; g.font='700 30px '+F; g.fillText('VISIT',128,60); g.fillText('SUNSET BEACH',128,96); },
+    g=>{ g.fillStyle='#140c2e'; g.fillRect(0,0,256,384); const px=(x,y,c)=>{ g.fillStyle=c; g.fillRect(x,y,10,10); }; const inv=['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'];
+      inv.forEach((r,y)=>[...r].forEach((v,x)=>{ if(v==='1') px(73+x*10,150+y*10,'#7cff6b'); }));
+      g.fillStyle='#ffd34d'; g.font='700 40px '+F; g.fillText('PIXEL',128,70); g.fillText('ARCADE',128,112); g.fillStyle='#fff'; g.font='600 22px '+F; g.fillText('Insert coin',128,320); } ];
+  P.forEach((fn,i)=>{ const m=M['mpost'+i], c=m.userData.c, g=c.getContext('2d'); g.save(); g.textAlign='center'; g.textBaseline='middle'; fn(g); g.restore(); m.map.needsUpdate=true; }); }
+function metroDeco(I){ metroTextures(); const {cx,cz,W,D}=I, bz=cz-D/2, fz=cz+D/2, pe=bz+5.8, FY=I.fy;
+  // terrazzo platform floor
+  box('lam','#8e8a82',cx,0,(pe+fz-0.2)/2,W-0.4,FY,fz-pe-0.2); put('mfloor',tiledPlane(W-0.4,fz-pe-0.2,2,2),'#ffffff',cx,FY+0.008,(pe+fz-0.2)/2,1,1,1,0,-HP);
+  // tiled walls with a green band and a white pinstripe
+  const wall=(x,z,len,ry)=>{ const th=Math.abs(Math.sin(ry))>0.5; put('mtile',sideBox(len,4.7-FY,0.04,2.4,1.2),'#ffffff',x,(4.7+FY)/2,z,1,1,1,ry);
+    box('lam','#0f9d58',x,3.2,z,Math.abs(Math.sin(ry))>0.5?0.06:len,0.24,Math.abs(Math.sin(ry))>0.5?len:0.06); box('lam','#ffffff',x,3.12,z,Math.abs(Math.sin(ry))>0.5?0.07:len,0.05,Math.abs(Math.sin(ry))>0.5?len:0.07);
+    box('lam','#2b2f35',x,FY,z,Math.abs(Math.sin(ry))>0.5?0.07:len,0.35,Math.abs(Math.sin(ry))>0.5?len:0.07); };
+  wall(cx,bz+0.23,W-0.4,0); const sl=fz-0.2-pe; for(const s of [-1,1]) wall(cx+s*(W/2-0.23),pe+sl/2,sl,HP);
+  const fl=W/2-0.2-1.3; for(const s of [-1,1]) wall(cx+s*(1.3+fl/2),fz-0.23,fl,0);
+  // lightbox ads across the track
+  box('lam','#3a3633',cx,-0.36,bz+0.24,W-0.4,FY+0.36,0.08);
+  [-18,-10.5,-5,5,10.5,18].forEach((x,i)=>{ box('lam','#1d1f22',cx+x,FY+0.15,bz+0.28,1.5,2.15,0.06); put('mpost'+i,'plane','#ffffff',cx+x,FY+1.22,bz+0.32,1.3,1.95,1,0); });
+  // ceiling, beams and strip lights
+  box('lam','#33373d',cx,5.0,cz,W,0.25,D); for(let x=-W/2+2;x<W/2;x+=4) box('lam','#26292e',cx+x,4.72,cz,0.3,0.28,D-0.4);
+  for(let x=-W/2+4;x<W/2-1;x+=4) for(const z of [bz+3,pe+1.6,cz+3,fz-2]) put('glow','box',z===bz+3?'#cfe3ff':'#f4fbff',cx+x,4.66,z,2.6,0.06,0.22);
+}
+function drawRouteMap(){ if(!routeC) return; const g=routeC.getContext('2d'), F='"Chakra Petch",sans-serif'; g.fillStyle='#f7f7f2'; g.fillRect(0,0,512,256); g.fillStyle='#0f9d58'; g.fillRect(0,0,512,46);
+  g.fillStyle='#fff'; g.font='700 26px '+F; g.textAlign='left'; g.textBaseline='middle'; g.fillText('Lumen Metro · Green Line',18,24);
+  const xs=METRO.map((_,i)=>70+i*(372/Math.max(1,METRO.length-1))); g.fillStyle='#0f9d58'; g.fillRect(xs[0],128,xs[xs.length-1]-xs[0],14);
+  g.textAlign='center'; METRO.forEach((s,i)=>{ const here=i===metroAt; g.fillStyle='#fff'; g.strokeStyle=here?'#e53935':'#0f9d58'; g.lineWidth=here?8:6; g.beginPath(); g.arc(xs[i],135,here?17:13,0,TAU); g.fill(); g.stroke();
+    g.fillStyle='#1d1f22'; g.font=(here?'700 ':'600 ')+'22px '+F; g.fillText(s.name,xs[i],185); if(here){ g.fillStyle='#e53935'; g.font='700 18px '+F; g.fillText('You are here',xs[i],95); } });
+  g.fillStyle='#5f6368'; g.font='600 16px '+F; g.fillText('Every ride $3 · Mind the gap',256,232); routeT.needsUpdate=true; }
+function drawMetroBoard(){ const B=mtrain.board, g=B.c.getContext('2d'); let line, k;
+  if(MT.ph==='away'){ const s=Math.max(1,Math.ceil(MT.t+4)); line='Next train  '+s+' s'; k='a'+s; } else if(MT.ph==='in'){ line='Train arriving'; k='i'; } else if(MT.ph==='stop'){ line='Boarding · all stations'; k='s'; } else { line='Stand back please'; k='o'; }
+  if(k===B.k) return; B.k=k; g.fillStyle='#0b0b0c'; g.fillRect(0,0,512,128); g.fillStyle='#ffb000'; g.textBaseline='middle'; g.textAlign='left'; g.font='700 26px monospace';
+  g.fillText('GREEN LINE',18,30); g.textAlign='right'; g.fillText(METRO[metroAt]?METRO[metroAt].name.toUpperCase():'',494,30); g.textAlign='left'; g.font='700 40px monospace'; g.fillText(line,18,86); B.t.needsUpdate=true; }
 // ---------- metro (underground) ----------
 const METRO_DEF=[['Central',1,-1,0,-1],['Old Town',-3,-2,0,1],['Beachfront',-2,4,0,1],['Harbor',2,1,0,1]];
 let metroSignC=null, metroSignT=null, mtrain=null, MT={x:-60,ph:'away',t:8}, metroAt=0;
@@ -73,17 +135,46 @@ function buildMetro(){
     box('lam','#3a3d42',cx+1.9,SW,cz,0.15,3,0.15); put('s_M','plane',null,cx+1.9,SW+3.3,cz+0.09,0.9,0.9,1,0); put('s_M','plane',null,cx+1.9,SW+3.3,cz-0.09,0.9,0.9,1,Math.PI);
     const st={name,x:cx,z:cz+fz*1.6,fz}; METRO.push(st);
     addInter({x:st.x,z:st.z,r:2.2,label:()=>'Enter the metro ('+name+')',act:()=>enterMetro(METRO.indexOf(st))}); }
-  // platform room
-  const I=room('metro','Lumen Metro',7,44,16,'#9aa0a6','#d6d0c4'), {cx,cz,W,D}=I, bz=cz-D/2;
-  box('lam','#1d1f22',cx,-0.6,bz+3,W-0.8,0.5,5.6); for(const s of [-0.7,0.7]) box('lam','#c9ced6',cx,-0.1,bz+3+s,W-0.8,0.12,0.1);
-  box('lam','#f2c230',cx,0.02,bz+5.95,W-0.8,0.02,0.3); wb(cx,bz+3,W,5.7);
-  for(const s of [-1,1]) box('lam','#050505',cx+s*(W/2-0.25),0,bz+3,0.1,4,5);
-  for(let k=-2;k<=2;k++) box('lam','#c9ced6',cx+k*8,0,cz+3,0.6,4.6,0.6);
-  metroSignC=mkC(512,96); metroSignT=new T.CanvasTexture(metroSignC); const sm=new T.Mesh(new T.PlaneGeometry(8,1.5),new T.MeshBasicMaterial({map:metroSignT})); sm.position.set(cx,3.6,bz+0.23); scene.add(sm);
+  // platform room: the back 5.8 m is the track pit, so the room floor only covers the platform
+  const PIT=5.8, I=room('metro','Lumen Metro',7,44,16,'#9aa0a6','#d6d0c4','lam',PIT), {cx,cz,W,D}=I, bz=cz-D/2, fz=cz+D/2, pe=bz+PIT, FY=0.9; I.ceil=4.15; I.fy=FY;
+  metroDeco(I);
+  // track pit: ballast, sleepers, rails, live rail, the platform edge face and the wall below platform level
+  box('lam','#2b2724',cx,-0.36,bz+PIT/2,W-0.4,0.06,PIT);
+  for(let x=-W/2+0.6;x<W/2-0.4;x+=0.9) box('lam','#5b4a3c',cx+x,-0.3,bz+3,0.24,0.08,2.3);
+  for(const s of [-0.72,0.72]) box('lam','#b8bec6',cx,-0.22,bz+3+s,W-0.4,0.1,0.08);
+  box('lam','#c9a94a',cx,-0.16,bz+4.55,W-0.4,0.07,0.12); for(let x=-W/2+2;x<W/2;x+=4) box('lam','#3a3d42',cx+x,-0.3,bz+4.55,0.14,0.14,0.14);
+  box('lam','#8e8a82',cx,-0.36,pe-0.05,W-0.4,FY+0.36,0.1);
+  box('lam','#eef0f2',cx,FY,pe+0.2,W-0.4,0.035,0.4); box('lam','#f2c230',cx,FY,pe+0.5,W-0.4,0.04,0.16);
+  put('mtact',tiledPlane(W-0.4,0.6,0.3,0.3),'#ffffff',cx,FY+0.032,pe+0.9,1,1,1,0,-HP);
+  wb(cx,bz+3,W,5.7).noCam=true; // keeps walkers (and jumpers) off the track; the camera may hang over it
+  // tunnel mouths with portals and signals
+  const sig=[]; for(const s of [-1,1]){ const tx=cx+s*(W/2-0.25);
+    box('lam','#050505',tx,-0.36,bz+3,0.1,3.9,5.2); box('lam','#6f6a64',cx+s*(W/2-0.4),3.55,bz+3,0.35,0.6,5.9); box('lam','#6f6a64',cx+s*(W/2-0.4),-0.36,pe-0.15,0.35,4.5,0.3);
+    box('lam','#1d1f22',cx+s*(W/2-0.75),2.4,pe-0.35,0.3,0.75,0.12); const L=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.04),new T.MeshBasicMaterial({color:'#ff3b30'})); L.position.set(cx+s*(W/2-0.75),2.9,pe-0.28); scene.add(L); sig.push(L); }
+  // pillars: tiled, green base, brass collar, roundels
+  for(let k=-2;k<=2;k++){ const x=cx+k*8, z=cz+3; box('lam','#c9ced6',x,0,z,0.6,4.6,0.6);
+    put('mtile',sideBox(0.78,4.7-FY,0.78,0.6,1.2),'#ffffff',x,(4.7+FY)/2,z); box('lam','#0f9d58',x,FY,z,0.9,1.0,0.9); box('lam','#d9b44a',x,4.4,z,0.95,0.2,0.95);
+    for(const r of [0,Math.PI]) put('s_M','plane',null,x,FY+2.3,z+(r?-0.4:0.4),0.76,0.24,1,r); }
+  // benches between the pillars, bins beside them
+  for(const k of [-1.5,-0.5,0.5,1.5]){ const x=cx+k*8, z=cz+3; box('lam','#2e6da4',x,FY+0.42,z,2.6,0.08,0.55); box('lam','#2e6da4',x,FY+0.5,z+0.26,2.6,0.5,0.07);
+    for(const s of [-1.1,1.1]) box('lam','#3a3d42',x+s,FY,z,0.08,0.42,0.5); wb(x,z,2.6,0.7,FY+1.1); }
+  for(const k of [-2,0,2]){ put('lam','cyl','#3a3d42',cx+k*8+0.85,FY+0.45,cz+3,0.5,0.9,0.5); wb(cx+k*8+0.85,cz+3,0.5,0.5,FY+1); }
+  // station name along the track wall (all three share the live sign texture)
+  metroSignC=mkC(512,96); metroSignT=new T.CanvasTexture(metroSignC); const smm=new T.MeshBasicMaterial({map:metroSignT});
+  for(const x of [-14,0,14]){ const sm=new T.Mesh(new T.PlaneGeometry(6,1.05),smm); sm.position.set(cx+x,4.1,bz+0.3); scene.add(sm); box('lam','#1d1f22',cx+x,3.5,bz+0.27,6.3,1.2,0.05); }
+  // hanging departure boards and the route map
+  const bc=mkC(512,128), bt=new T.CanvasTexture(bc), bm=new T.MeshBasicMaterial({map:bt}); mtrain={board:{c:bc,t:bt,k:-1}};
+  for(const x of [-10,10]){ const bd=new T.Mesh(new T.PlaneGeometry(3.2,0.8),bm); bd.position.set(cx+x,3.5,pe+1.4); scene.add(bd); box('lam','#1d1f22',cx+x,3.05,pe+1.36,3.4,0.95,0.06);
+    for(const s of [-1.3,1.3]) box('lam','#3a3d42',cx+x+s,3.98,pe+1.36,0.05,0.75,0.05); }
+  routeC=mkC(512,256); routeT=new T.CanvasTexture(routeC); const rm=new T.Mesh(new T.PlaneGeometry(4.2,2.1),new T.MeshBasicMaterial({map:routeT})); rm.position.set(cx-12,FY+1.5,fz-0.26); rm.rotation.y=Math.PI; scene.add(rm);
+  box('lam','#1d1f22',cx-12,FY+0.38,fz-0.23,4.4,2.25,0.04);
+  put(signMat('Way out','#ffd34d','#1d1f22'),'plane',null,cx,3.55,fz-0.24,2.4,0.6,1,Math.PI);
+  // a few commuters waiting for the train
+  for(const [x,z,m] of [[-14.5,pe+2.6,'w_formal'],[6.5,pe+3.4,'m_suit'],[15,cz+4.6,'w_casual']]) { npc({model:m,x:cx+x,z,y:FY,h:Math.PI,where:'metro'}); wb(cx+x,z,0.6,0.6,FY+1.9); }
   const g=new T.Group(); for(let c=0;c<3;c++){ const car=new T.Group(); const b=new T.Mesh(new T.BoxGeometry(11.6,3.0,2.8),new T.MeshPhongMaterial({color:'#c9ced6',shininess:80})); b.position.y=1.4; car.add(b); const st=new T.Mesh(new T.BoxGeometry(11.62,0.35,2.82),new T.MeshLambertMaterial({color:'#0f9d58'})); st.position.y=0.6; car.add(st);
     const win=new T.Mesh(new T.BoxGeometry(10.6,0.9,2.84),new T.MeshBasicMaterial({color:'#fff3c8'})); win.position.y=2.0; car.add(win); for(const dx of [-3,3]){ const dr=new T.Mesh(new T.BoxGeometry(1.4,2.2,2.86),new T.MeshLambertMaterial({color:'#8d9298'})); dr.position.set(dx,1.3,0); car.add(dr); car.userData.doors=(car.userData.doors||[]).concat(dr); }
     car.position.x=c*12-12; g.add(car); }
-  g.position.set(cx-80,-0.3,bz+3); scene.add(g); mtrain={g,I};
+  g.position.set(cx-80,-0.2,bz+3); scene.add(g); mtrain.g=g; mtrain.I=I; mtrain.sig=sig;
   addInter({where:'metro',x:cx,z:bz+7,r:9,label:()=>MT.ph==='stop'?'Board the train, $3':'Wait for the train',cond:()=>!RIDE,act:()=>{ if(MT.ph!=='stop'){ showToast('The next train is arriving soon',1600); return; } openDialog('Lumen Metro','Where to? Every ride is $3.',[...METRO.map((s,i)=>i===metroAt?null:{label:s.name,price:3,act:()=>{ if(spend(3)){ closeDialog(); metroRide(i); } }}).filter(Boolean),{label:'Stay here',act:closeDialog}]); }});
   // carriage interior for the ride
   const C2=room('metrocar','Metro carriage',8,12,4,'#8d9298','#e8eaee'); const ccx=C2.cx, ccz=C2.cz;
@@ -91,16 +182,17 @@ function buildMetro(){
   for(const q of [-3,0,3]) box('lam','#c9ced6',ccx+q,0,ccz,0.08,3,0.08);
   const strips=[]; for(let k=0;k<12;k++){ const m=new T.Mesh(new T.BoxGeometry(0.6,0.15,0.1),new T.MeshBasicMaterial({color:'#ffe9b0'})); m.position.set(ccx-6+k,2.3,ccz+(k%2?2.4:-2.4)); scene.add(m); strips.push(m); } mtrain.strips=strips; mtrain.C2=C2;
 }
-function drawMetroSign(){ const g=metroSignC.getContext('2d'); g.fillStyle='#0f9d58'; g.fillRect(0,0,512,96); g.fillStyle='#fff'; g.font='700 52px "Chakra Petch",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(METRO[metroAt].name,256,50); metroSignT.needsUpdate=true; }
-function enterMetro(i){ metroAt=i; const st=METRO[i]; fade(()=>{ outdoorReturn={x:st.x,z:st.z+st.fz*0.8,h:Math.atan2(0,st.fz)}; const I=INTERIORS.metro; indoor=I; av.x=I.cx+R1(-6,6); av.z=I.cz+I.D/2-3; av.h=Math.PI; av.y=0; setFocus(); snapAvatarCam(); $('mini').style.visibility='hidden'; $('place').textContent='Metro, '+st.name; drawMetroSign(); MT.ph='away'; MT.t=6; },'Lumen Metro, '+st.name); }
+function drawMetroSign(){ const g=metroSignC.getContext('2d'); g.fillStyle='#0f9d58'; g.fillRect(0,0,512,96); g.fillStyle='#fff'; g.font='700 52px "Chakra Petch",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(METRO[metroAt].name,256,50); metroSignT.needsUpdate=true; drawRouteMap(); if(mtrain&&mtrain.board) mtrain.board.k=-1; if(!metroPostersDone){ metroPostersDone=true; drawPosters(); } }
+function enterMetro(i){ metroAt=i; const st=METRO[i]; fade(()=>{ outdoorReturn={x:st.x,z:st.z+st.fz*0.8,h:Math.atan2(0,st.fz)}; const I=INTERIORS.metro; indoor=I; av.x=I.cx+R1(-6,6); av.z=I.cz+I.D/2-3; av.h=Math.PI; av.y=I.fy||0; setFocus(); snapAvatarCam(); $('mini').style.visibility='hidden'; $('place').textContent='Metro, '+st.name; drawMetroSign(); MT.ph='away'; MT.t=6; },'Lumen Metro, '+st.name); }
 function metroRide(dest){ fade(()=>{ const C2=INTERIORS.metrocar; indoor=C2; av.x=C2.cx; av.z=C2.cz-1.2; av.h=0; av.y=0; RIDE={kind:'metro',dest,t:0}; snapAvatarCam(); transitHUD('Next: '+METRO[dest].name,'Riding the Lumen Metro'); }); }
 function updateMetro(dt){ if(!mtrain) return; const I=INTERIORS.metro, g=mtrain.g;
+  if(indoor===I){ drawMetroBoard(); const go=MT.ph==='in'||MT.ph==='out'; for(const L of mtrain.sig) L.material.color.set(go?'#34c759':'#ff3b30'); }
   MT.t-=dt; if(MT.ph==='away'&&MT.t<=0){ MT.ph='in'; g.position.x=I.cx-80; sfx.tone(90,1.5,'sawtooth',indoor===I?0.05:0,0.7); }
   if(MT.ph==='in'){ g.position.x=lerp(g.position.x,I.cx,Math.min(1,dt*1.1)); if(Math.abs(g.position.x-I.cx)<0.05){ MT.ph='stop'; MT.t=10; } }
   if(MT.ph==='stop'){ g.children.forEach(c=>(c.userData.doors||[]).forEach(d=>d.material.color.set('#2a2d31'))); if(MT.t<=0){ MT.ph='out'; g.children.forEach(c=>(c.userData.doors||[]).forEach(d=>d.material.color.set('#8d9298'))); } }
   if(MT.ph==='out'){ g.position.x+=dt*(4+Math.abs(g.position.x-I.cx)*0.8); if(g.position.x>I.cx+90){ MT.ph='away'; MT.t=12; } }
   if(RIDE&&RIDE.kind==='metro'){ RIDE.t+=dt; for(const m of mtrain.strips){ m.position.x-=dt*34; if(m.position.x<mtrain.C2.cx-6) m.position.x+=12; } av.p.anim(0,dt);
-    if(RIDE.t>7){ const d=RIDE.dest; RIDE=null; hideHUD(); metroAt=d; fade(()=>{ const I2=INTERIORS.metro; indoor=I2; av.x=I2.cx+R1(-4,4); av.z=I2.cz-I2.D/2+7; av.h=Math.PI; const st=METRO[d]; outdoorReturn={x:st.x,z:st.z+st.fz*0.8,h:Math.atan2(0,st.fz)}; $('place').textContent='Metro, '+st.name; drawMetroSign(); g.position.x=I2.cx; MT.ph='stop'; MT.t=5; snapAvatarCam(); },'Arrived at '+METRO[d].name); } }
+    if(RIDE.t>7){ const d=RIDE.dest; RIDE=null; hideHUD(); metroAt=d; fade(()=>{ const I2=INTERIORS.metro; indoor=I2; av.x=I2.cx+R1(-4,4); av.z=I2.cz-I2.D/2+7; av.h=Math.PI; av.y=I2.fy||0; const st=METRO[d]; outdoorReturn={x:st.x,z:st.z+st.fz*0.8,h:Math.atan2(0,st.fz)}; $('place').textContent='Metro, '+st.name; drawMetroSign(); g.position.x=I2.cx; MT.ph='stop'; MT.t=5; snapAvatarCam(); },'Arrived at '+METRO[d].name); } }
 }
 // ---------- boarding & riding ----------
 function board(kind,bus,st){ if(!spend(2)) return; closeDialog(); if(carry){ carry.awake=true; carry=null; }

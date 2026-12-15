@@ -215,8 +215,8 @@ node --check check.js # syntax check of the main script
 - **Lite mode:** turns on automatically on touch devices (no shadows or bloom, fewer objects). The user can switch to Medium or High in the menu. `?lite=1` forces it, and the error screen offers a Lite reload.
 - **Untested end to end:** full bus, metro and monorail rides, the motorbike rider pose (the avatar is just parented to the bike), every Easter egg trigger, and the Brick Heroes physics.
 - **Rough spots:**
-  - Bus stops on narrow Old Town sidewalks can trap the camera between buildings.
-  - The metro platform looks plain.
+  - (Fixed) The camera used to get trapped at bus stops on narrow Old Town sidewalks. The on-foot camera now uses a spring arm (`armT` / `footArm` in p7) that also respects camera-only obstacles (`CAMBLK`, `camBlk()` in p2).
+  - (Fixed) The metro platform used to look plain. It now has a raised platform (`I.fy`, used by `footY`), a track pit, tiles, ads, a route map and live departure boards (`metroDeco` and friends in p16).
   - Officers and fleeing peds use simple steering, not pathfinding.
   - Cars cannot drive on sidewalks, so you can't run over peds (by design).
 - **No real assets except characters:** everything else is code-built low-poly geometry with canvas textures.

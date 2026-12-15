@@ -10,8 +10,8 @@ Date: 2026-12-15. Applies to the two briefs "Eko City — World Expansion and Im
 | What | Value |
 |---|---|
 | Branch | `claude/laughing-goldberg-m9jt0p` |
-| Last commit before any Eko City work | the commit that adds this document (its parent, "Stop shadow shimmer while moving", is the last pure Port Lumen commit) |
-| How to roll back | `git checkout <that commit> -- .` then `python3 build.py`, or open the matching `port-lumen.html` |
+| Last Port Lumen-only commit | `c483545` ("Stop shadow shimmer while moving") |
+| How to roll back | `git checkout c483545 -- .` then `python3 build.py`, or open the matching `port-lumen.html` |
 | Save data | Port Lumen saves live in the browser under `portlumen-save-v1`. Eko City will never write to that key (see §6). |
 
 Baseline check of that commit (headless Chromium, software rendering): loads with no errors, driving works, on foot works, the café, Your House and metro interiors open. Earlier in this session the same build was checked for bus stops, metro ride, cars, frame rate and loading time (see README §5 and the commit history).

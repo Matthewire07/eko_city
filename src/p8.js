@@ -80,9 +80,9 @@ const _enterCarOrig=enterCar; enterCar=function(){ _enterCarOrig(); radioAnnounc
 // ---------- police ----------
 let wanted=0, heatCool=0, lostT=0, bustT=0, redCool=0, siren=null; const COPS=[];
 function makeCop(){ const g=new T.Group(); const b=new T.Mesh(vparts(VEH.coupe,'#f4f4f4',true,true),M.phong); b.castShadow=true; g.add(b);
-  const band=new T.Mesh(new T.BoxGeometry(2.03,0.32,2.4),new T.MeshLambertMaterial({color:'#15181d'})); band.position.set(0,0.78,0); g.add(band);
+  const band=new T.Mesh(new T.BoxGeometry((VEH.coupe.bodyW||2)+0.03,0.32,2.4),new T.MeshLambertMaterial({color:'#15181d'})); band.position.set(0,VEH.coupe.model?0.62:0.78,0); g.add(band);
   const red=new T.Mesh(new T.BoxGeometry(0.62,0.2,0.4),new T.MeshBasicMaterial({color:'#ff2040'})), blue=new T.Mesh(new T.BoxGeometry(0.62,0.2,0.4),new T.MeshBasicMaterial({color:'#2a6bff'}));
-  red.position.set(-0.36,1.88,-0.3); blue.position.set(0.36,1.88,-0.3); g.add(red,blue); g.visible=false; scene.add(g);
+  const by=(VEH.coupe.h||1.78)+0.1; red.position.set(-0.36,by,-0.3); blue.position.set(0.36,by,-0.3); g.add(red,blue); g.visible=false; scene.add(g);
   return {g,red,blue,x:0,z:0,h:0,v:0,active:false}; }
 function spawnCop(c){ for(let k=0;k<40;k++){ const v=rng()<0.5, ln=pick(LINES), t=(v?FZ:FX)+R1(-170,170), x=v?ln+3.1:clamp(t,-L+5,L-5), z=v?clamp(t,-L+5,L-5):ln-3.1, d=Math.hypot(x-FX,z-FZ);
     if(d>100&&d<210){ c.x=x; c.z=z; c.h=Math.atan2(FX-x,FZ-z); c.v=8; c.active=true; c.g.visible=true; return; } } c.active=false; }

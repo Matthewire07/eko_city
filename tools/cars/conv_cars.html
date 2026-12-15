@@ -1,0 +1,61 @@
+<!doctype html><html><body style="margin:0">
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.6.10/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSCurve.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script>
+// Bakes LowPoly_Cars palette colours into vertex colours, splits off wheels, centres each car on its axles.
+let FBX=null, PX=null;
+async function init(){ if(FBX) return; FBX=await new THREE.FBXLoader().loadAsync('cars.fbx'); FBX.updateMatrixWorld(true);
+  const img=new Image(); img.src='textures/color_1024x1024.jpg'; await img.decode(); const c=document.createElement('canvas'); c.width=c.height=1024; const g=c.getContext('2d'); g.drawImage(img,0,0); PX=g.getImageData(0,0,1024,1024).data; }
+function texel(u,v){ u=u-Math.floor(u); v=v-Math.floor(v); const x=Math.min(1023,Math.floor(u*1024)), y=Math.min(1023,Math.floor((1-v)*1024)); const i=(y*1024+x)*4; return [PX[i],PX[i+1],PX[i+2]]; }
+window.analyse=async(name)=>{ await init(); const obj=FBX.getObjectByName(name); const tris=[]; const v=new THREE.Vector3();
+  obj.traverse(m=>{ if(!m.isMesh) return; const g=m.geometry, P=g.attributes.position, U=g.attributes.uv, I=g.index; const n=I?I.count:P.count;
+    const mir=m.matrixWorld.determinant()<0;
+    for(let t=0;t<n;t+=3){ const p=[], uv=[]; for(let kk=0;kk<3;kk++){ const k=mir?[0,2,1][kk]:kk; const i=I?I.getX(t+k):t+k; v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld).multiplyScalar(0.001); p.push(v.x,v.y,v.z); uv.push(U.getX(i),U.getY(i)); }
+      // colour: palette swatches are flat, so the centroid UV is representative
+      tris.push({p,c:texel((uv[0]+uv[2]+uv[4])/3,(uv[1]+uv[3]+uv[5])/3)}); } });
+  // connected components on quantised positions
+  const key=(x,y,z)=>Math.round(x*200)+','+Math.round(y*200)+','+Math.round(z*200), par=[]; const find=a=>{ while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; };
+  const vid=new Map(); const tv=tris.map(t=>[0,1,2].map(k=>{ const kk=key(t.p[k*3],t.p[k*3+1],t.p[k*3+2]); if(!vid.has(kk)){ vid.set(kk,par.length); par.push(par.length); } return vid.get(kk); }));
+  tv.forEach(([a,b,c])=>{ par[find(a)]=find(b); par[find(c)]=find(b); });
+  const comps=new Map(); tris.forEach((t,i)=>{ const r=find(tv[i][0]); let C=comps.get(r); if(!C){ C={tris:[],min:[1e9,1e9,1e9],max:[-1e9,-1e9,-1e9]}; comps.set(r,C); } C.tris.push(i); for(let k=0;k<9;k++){ const a=k%3; C.min[a]=Math.min(C.min[a],t.p[k]); C.max[a]=Math.max(C.max[a],t.p[k]); } });
+  const all=[...comps.values()]; const gmin=[1e9,1e9,1e9]; all.forEach(C=>{ for(let a=0;a<3;a++) gmin[a]=Math.min(gmin[a],C.min[a]); });
+  // tyres: big, round in y/z, thin in x, touching the ground
+  const tyres=all.filter(C=>{ const dx=C.max[0]-C.min[0], dy=C.max[1]-C.min[1], dz=C.max[2]-C.min[2]; return dy>0.45&&dy<1.6&&Math.abs(dy-dz)/dy<0.2&&dx<0.7&&C.min[1]-gmin[1]<0.08; });
+  const inT=(C,T)=>C.min[0]>=T.min[0]-0.03&&C.max[0]<=T.max[0]+0.03&&C.min[1]>=T.min[1]-0.03&&C.max[1]<=T.max[1]+0.03&&C.min[2]>=T.min[2]-0.03&&C.max[2]<=T.max[2]+0.03;
+  const wheels=tyres.map(T=>({T,parts:all.filter(C=>C===T||(!tyres.includes(C)&&inT(C,T)))}));
+  const wset=new Set(); wheels.forEach(w=>w.parts.forEach(C=>wset.add(C)));
+  const body=[]; all.forEach(C=>{ if(!wset.has(C)) C.tris.forEach(i=>body.push(i)); });
+  const centres=wheels.map(w=>[(w.T.min[0]+w.T.max[0])/2,(w.T.min[1]+w.T.max[1])/2,(w.T.min[2]+w.T.max[2])/2,(w.T.max[1]-w.T.min[1])/2,w.T.max[0]-w.T.min[0]]);
+  // colour areas of the body, to pick the paint swatch
+  const area={}; body.forEach(i=>{ const t=tris[i], a=new THREE.Vector3(t.p[3]-t.p[0],t.p[4]-t.p[1],t.p[5]-t.p[2]).cross(new THREE.Vector3(t.p[6]-t.p[0],t.p[7]-t.p[1],t.p[8]-t.p[2])).length()/2; const k=t.c.join(','); area[k]=(area[k]||0)+a; });
+  window._last={name,tris,body,wheels,centres,gmin};
+  return {name,tris:tris.length,body:body.length,wheelTris:wheels.map(w=>w.parts.reduce((s,C)=>s+C.tris.length,0)),centres:centres.map(c=>c.map(x=>+x.toFixed(2))),gmin:gmin.map(x=>+x.toFixed(2)),colours:Object.entries(area).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,a])=>[k,+a.toFixed(2)])}; };
+
+// export one car: indexed geometry, int16 mm positions, palette-indexed colours, paint palette index
+window.exportCar=async(name,paintRGB,flip)=>{ const A=await analyse(name), L=window._last, {tris,body,wheels,centres,gmin}=L;
+  const cx=centres.reduce((s,c)=>s+c[0],0)/centres.length, cz=centres.reduce((s,c)=>s+c[2],0)/centres.length, sg=flip?-1:1;
+  const pack=(triIdx,ox,oy,oz,rot)=>{ const pal=[], palK={}, vk=new Map(), pos=[], ci=[], idx=[];
+    for(const ti of triIdx){ const t=tris[ti], k=t.c.join(','); if(palK[k]==null){ palK[k]=pal.length; pal.push(t.c); }
+      for(let v=0;v<3;v++){ let x=t.p[v*3]-ox, y=t.p[v*3+1]-oy, z=t.p[v*3+2]-oz; if(rot){ x=-x; z=-z; }
+        const q=[Math.round(x*1000),Math.round(y*1000),Math.round(z*1000)], key=q.join(',')+'|'+palK[k]; let id=vk.get(key);
+        if(id==null){ id=pos.length/3; vk.set(key,id); pos.push(...q); ci.push(palK[k]); } idx.push(id); } }
+    return {pos,ci,idx,pal}; };
+  const B=pack(body,cx,gmin[1],cz,!!flip);
+  // the wheel on the car's right-front (after flip), recentred on its hub
+  const W0=wheels.map((w,i)=>({w,c:centres[i]})).sort((a,b)=>(sg*(b.c[0]-cx))-(sg*(a.c[0]-cx))||(sg*(b.c[2]-cz))-(sg*(a.c[2]-cz)))[0];
+  const wt=[]; W0.w.parts.forEach(C=>C.tris.forEach(i=>wt.push(i)));
+  const Wg=pack(wt,W0.c[0],W0.c[1],W0.c[2],!!flip);
+  const paintIdx=paintRGB?B.pal.findIndex(c=>c.join(',')===paintRGB):-1;
+  let min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9]; for(let i=0;i<B.pos.length;i++){ min[i%3]=Math.min(min[i%3],B.pos[i]); max[i%3]=Math.max(max[i%3],B.pos[i]); }
+  const dims={len:+((max[2]-min[2])/1000).toFixed(3),wid:+(Math.max(max[0]-min[0],2*(Math.abs(W0.c[0]-cx)*1000+W0.c[4]*500))/1000).toFixed(3),h:+(max[1]/1000).toFixed(3),zmin:+(min[2]/1000).toFixed(3),zmax:+(max[2]/1000).toFixed(3),
+    r:+W0.c[3].toFixed(3),tw:+W0.c[4].toFixed(3),wx:+Math.abs(W0.c[0]-cx).toFixed(3),wz:+Math.abs(W0.c[2]-cz).toFixed(3)};
+  // binary: body pos i16, body idx u16, body ci u8, wheel pos i16, wheel idx u16, wheel ci u8
+  const parts=[new Int16Array(B.pos),new Uint16Array(B.idx),new Uint8Array(B.ci),new Int16Array(Wg.pos),new Uint16Array(Wg.idx),new Uint8Array(Wg.ci)];
+  let n=0; const offs=parts.map(a=>{ n=(n+3)&~3; const o=n; n+=a.byteLength; return o; }); const buf=new Uint8Array((n+3)&~3); parts.forEach((a,i)=>buf.set(new Uint8Array(a.buffer),offs[i]));
+  const z=fflate.zlibSync(buf,{level:9}); let s=''; for(let i=0;i<z.length;i+=0x8000) s+=String.fromCharCode.apply(null,z.subarray(i,i+0x8000));
+  if(paintRGB&&paintIdx<0) throw new Error('paint colour not found in '+name);
+  return {d:dims,n:[B.pos.length/3,B.idx.length,Wg.pos.length/3,Wg.idx.length],o:offs,pal:B.pal,wpal:Wg.pal,paint:paintIdx,z:btoa(s),tris:[B.idx.length/3,Wg.idx.length/3],raw:buf.length,packed:z.length}; };
+</script></body></html>

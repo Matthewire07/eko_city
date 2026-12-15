@@ -149,6 +149,7 @@ The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembl
 |---|---|
 | `src/p1.html` | `<head>`, all CSS, HUD/controls/overlay markup, three.js script tag, ends with an opening `<script>` |
 | `src/assets.html` | fflate script and `window.PL_CHARS = {...}`: 21 character models plus `_am` / `_aw` animation sets (zlib + base64, custom binary format) |
+| `src/carassets.html` | `window.PL_CARS = {...}`: six cars from the user's LowPoly Cars 01 FBX pack (flat-shaded, colours baked from the palette texture, zlib + base64) |
 | `src/p2.js` | Utilities, seeded RNG, layout constants, districts, renderer and `LITE` mode, sky shader, lights, canvas textures, materials, geometry templates, **Batcher** (merges static geometry per material per 220 m chunk), `put` / `box` / `fbox`, collision grids (`grid` for cars, `wgrid` for walking), ramps and `groundH` |
 | `src/p3.js` | Vehicle definitions (`VEH`), `vparts()` vehicle mesh builder, static cars, registries (trees, streetlights…), ground, road markings, all city block builders |
 | `src/p4.js` | Waterfront, pier, Ferris wheel, carousel, lighthouse, dock and ship, boats, monorail track and train, outskirts, clouds, air traffic, water, instanced trees, lights and traffic lights, parked cars, `SPAWN` |
@@ -163,7 +164,8 @@ The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembl
 | `src/p13.js` | Brick games kit (`brickKit`, `brickStage`), Brick Racers, Brick Heroes |
 | `src/p14.js` | Vehicles 2 (new models, muscle, bike), vehicle FX, damage, extra cameras (`camExtra`), slow motion and unique stunts, GTA switch (`switchChar`, `switchCam`), full map (`MAPV`), Easter eggs and gnomes |
 | `src/p15.js` | Neon Dash runner, final `consoleMenu()` |
-| `src/p16.js` | Public transport: buses, monorail stations, metro (`RIDE` state) |
+| `src/p16.js` | Public transport: buses, monorail stations, metro (`RIDE` state); at the end, **render zones** (`buildZones` / `zoneLayers`): everything north of z = -1500 (interiors) goes on layer 2, static city meshes on layer 1, and the camera only draws the zone you are in |
+| `src/p17.js` | **Real cars**: decodes `PL_CARS` (`carModel`), `modelGeo`, wraps `vparts` / `lightGeo` / `wheelGeo` / `setVehicle`, `CAR_MAP` (which `VEH` type uses which model), adds the `offroad` type |
 | `src/p6b.js` | Error and Lite-mode safety net, `window.__pl` test hooks, **build sequence** (`buildGround` … `buildMinimap`), init, starts `frame()` |
 
 **Important conventions**
@@ -200,6 +202,18 @@ node --check check.js # syntax check of the main script
   - Debug: `mem()`, `info()`, `key(code)`, `low()`.
   - `window.__prof` records load-step timings.
 
+### Playing a test build
+- Run `python3 build.py`, then open `port-lumen.html` in Chrome or Safari (a real browser tab, not a file preview). Add `?lite=1` to force phone mode.
+- To test on a phone, put the HTML somewhere it can be opened over the web (for example a private Claude artifact) and open that link on the phone.
+
+### Car asset pipeline (`tools/cars/`)
+- Put the pack's FBX next to `conv_cars.html` as `cars.fbx` and its texture at `textures/color_1024x1024.jpg`, serve that folder on port 8765 (`python3 -m http.server 8765`).
+- `conv_cars.html` (served over http, headless Chromium, three.js FBXLoader) plus `ex.js` and `spec.json`: `node ex.js spec.json` writes the cars JSON that goes into `carassets.html`.
+- The FBX is in millimetres (scale 0.001), length along z, front at +z. Mirrored parts (negative determinant) need their winding flipped.
+- Each face samples one texel of the 1024 palette texture, so colours are baked per vertex; the body-paint colour is marked so the game can respray it.
+- Wheels are split off by connected components and the car is centred on its axles.
+- `spec.json` lists `[key, FBX object name, paint RGB, flip]`. Add a line there and an entry in `CAR_MAP` (p17) to bring in another car.
+
 ### Character asset pipeline (`tools/`)
 - `conv3.html`, served over http, loads an FBX with three.js FBXLoader in headless Chromium.
 - **Mesh conversion:** it bakes each skinned mesh to its rest pose with `boneTransform` and merges all parts into one geometry. Bones are deduplicated by name, because the packs contain duplicate skeletons whose parent links are broken. Parents are resolved by walking up to the nearest named ancestor. Bone inverses are recomputed and positions quantized to int16.
@@ -219,7 +233,8 @@ node --check check.js # syntax check of the main script
   - (Fixed) The metro platform used to look plain. It now has a raised platform (`I.fy`, used by `footY`), a track pit, tiles, ads, a route map and live departure boards (`metroDeco` and friends in p16).
   - Officers and fleeing peds use simple steering, not pathfinding.
   - Cars cannot drive on sidewalks, so you can't run over peds (by design).
-- **No real assets except characters:** everything else is code-built low-poly geometry with canvas textures.
+- **Model cars:** the door-opening animation is skipped for them, and police cars on the model were not checked visually. Bus, buggy and bike are still code-built.
+- **No real assets except characters and six cars:** everything else is code-built low-poly geometry with canvas textures.
 - **Branding:** console games avoid real brands (no LEGO, Minecraft or Subway Surfers names or characters).
 
 ## 6. Ideas the user has asked about or might want next
@@ -238,4 +253,6 @@ node --check check.js # syntax check of the main script
 8. Added weapons, combat, robbery, pickups, physics props, carjacking, Brick Racers and Brick Heroes.
 9. Added Easter eggs, the full map, the GTA switch, Vehicles 2, cameras, Neon Dash and physics in the console games.
 10. Mobile loading safety net and Lite mode.
-11. Faster loading, buses, the metro and monorail stations (current version).
+11. Faster loading, buses, the metro and monorail stations.
+12. Fixed the camera at Old Town bus stops, dressed up the metro platform.
+13. Render zones for smoother frames, six real cars from the LowPoly Cars 01 pack, new Off-roader (current version).

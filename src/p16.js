@@ -213,3 +213,16 @@ function rideCam(dt){ let x,yy,z,h; if(RIDE.kind==='bus'){ const b=RIDE.bus; x=b
   _v2.set(x-Math.sin(h)*14,yy+6,z-Math.cos(h)*14); armClip(x,yy+3,z,_v2); camPos.lerp(_v2,1-Math.exp(-4*dt)); camera.position.copy(camPos); camera.lookAt(x+Math.sin(h)*6,yy+2,z+Math.cos(h)*6); sky.position.copy(camera.position); return true; }
 const RIDE_INTER={label:()=>RIDE&&RIDE.req?'Stay on':(RIDE&&RIDE.kind==='bus'?'Request stop':'Get off at next station'),act:()=>{ if(RIDE) RIDE.req=!RIDE.req; sfx.tone(880,0.12,'square',0.05); }};
 function updateTransit(dt){ updateBuses(dt); updateMetro(dt); updateRide(dt); }
+// ---------- render zones: draw the city or the interiors, never both ----------
+// Interiors are built ~2.3 km north of the city, inside the camera's 2.6 km view, so without this the GPU drew every
+// shop, the club and the metro whenever you looked north, and the whole city behind the walls whenever you were inside.
+// Layer 1 = static city (merged chunks, instanced trees/palms), layer 2 = everything built in the interior zone.
+const ZONE_Z=-1500; let zoneState=-1;
+function buildZones(){ const bb=new T.Box3(), skip=new Set([av.p.g]);
+  for(const o of scene.children){ if(skip.has(o)||o.isLight||o===sky) continue; bb.setFromObject(o); if(bb.isEmpty()) continue;
+    if(bb.max.z<ZONE_Z) o.traverse(c=>c.layers.set(2));
+    else if(bb.min.z>ZONE_Z&&((o.isMesh&&!o.matrixAutoUpdate)||o.isInstancedMesh)) o.layers.set(1); }
+  sun.shadow.camera.layers.enableAll(); }
+function zoneLayers(){ const inside=indoor?1:0; if(inside===zoneState) return; zoneState=inside;
+  camera.layers.set(0); camera.layers.enable(inside?2:1); }
+{ const _rf=renderFrame; renderFrame=function(){ zoneLayers(); _rf(); }; }

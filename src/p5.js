@@ -135,7 +135,7 @@ function validDirs(a,b){ return [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dz])=>{c
 function buildAI(){
   const n=LITE?15:30;
   for(let k=0;k<n;k++){
-    const r=rng(), type=r<0.5?'coupe':r<0.68?'taxi':r<0.86?'van':'bus', def=VEH[type];
+    const r=rng(), type=r<0.32?'coupe':r<0.44?'offroad':r<0.52?'pickup':r<0.68?'taxi':r<0.86?'van':'bus', def=VEH[type];
     const color=type==='taxi'?'#f7c600':type==='bus'?pick(['#2e86ab','#c0392b','#27ae60']):pick(CARCOL);
     const mesh=new T.Mesh(vparts(def,color,true,true),M.phong); mesh.castShadow=true; scene.add(mesh);
     const ai={type,color,def,mesh,len:def.len,wid:def.wid,lane:type==='bus'?3.3:3.1,a:0,b:0,dx:1,dz:0,t:0,v:0,vmax:type==='bus'?R1(9,11):R1(11,15.5),cur:new T.Vector3(),vis:new T.Vector3(),vh:0,honk:0,circ:type==='bus'?[-4,-1.3,1.3,4]:[-def.len*0.27,def.len*0.27]};

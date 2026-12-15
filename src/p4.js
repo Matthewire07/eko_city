@@ -257,7 +257,7 @@ function buildParked(){
     if(taken.some(p=>Math.hypot(p[0]-x,p[1]-z)<8)) continue;
     if(Math.hypot(x-SPAWN.x,z-SPAWN.z)<30) continue;
     const ry=vertical?(side>0?Math.PI:0):(side>0?HP:-HP);
-    staticCar(pick(['coupe','coupe','coupe','van','pickup','taxi']),pick(CARCOL),x,z,ry); taken.push([x,z]); n++;
+    staticCar(pick(['coupe','coupe','coupe','offroad','van','pickup','taxi','sports']),pick(CARCOL),x,z,ry); taken.push([x,z]); n++;
   }
 }
 const SPAWN={x:0.5*P+3.1,z:14,h:Math.PI};

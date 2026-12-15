@@ -18,7 +18,7 @@ try{
   await step('Running the buses and trains…'); buildBusLine(); buildMonoStations(); buildMetro();
   await step('Hiding secrets…'); buildEggs();
   await step('Merging geometry…'); SB.build(scene); buildInstanced(); buildPalms(); initBloom();
-  await step('Waking up the city…'); buildPeds(); buildAI(); buildCoins(); buildPickups(); buildProps(); buildParticles(); buildMinimap();
+  await step('Waking up the city…'); buildPeds(); buildAI(); buildCoins(); buildPickups(); buildProps(); buildParticles(); buildMinimap(); buildZones();
   loadGame(); for(const i of state.coins){ if(COINS[i]&&!COINS[i].got){ COINS[i].got=true; coinsGot++; } } av.p.set(state.outfit); updateCash(); buildMarkers();
   setVehicle(state.owned[state.car]?state.car:'coupe'); syncCar(); initChars(); equip(curW); updateHealthHUD(); setFocus(); updateEnv(0); updateCamera(1); camPos.copy(_v2);
   renderPanel();

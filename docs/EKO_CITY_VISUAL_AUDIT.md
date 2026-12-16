@@ -1,7 +1,7 @@
 # Eko City: visual authenticity audit and pilot block (2026-12-16)
 
 The question this answers: why doesn't Eko City look like Lagos yet, and what changes would fix that?
-**Only one street block has been changed so far.** Nothing city-wide changes until the developer has reviewed and approved the pilot.
+The pilot block was reviewed and **approved for city-wide rollout** (2026-12-16); see section 9.
 
 ## 1. What was studied
 - The *Eko City Lagos Visual Reference Pack*: `README_FIRST.md`, the three `REFERENCE_INDEX.md` files (modern, 22 references; developing, 27; underdeveloped, 25) and their `GALLERY.html` pages.
@@ -61,7 +61,7 @@ The question this answers: why doesn't Eko City look like Lagos yet, and what ch
   - the even 2-wire poles become leaning, denser poles with service drops.
 
 ## 6. New assets
-**Made for the pilot** (`src/eko/e2c_pilot.js`, all code-built low-poly, no photo textures):
+**Made for the pilot** (now `src/eko/e2c_streets.js`, all code-built low-poly, no photo textures):
 - plot layout with 5 plot types: bungalow, 2-storey, 3-storey flats, 4-storey, vulcanizer yard;
 - rusty hip and gable roofs with patches; parapet flat roofs with tanks, dishes and rebar;
 - outside staircase, balconies, AC units, wall-base dust, floor-slab lines;
@@ -89,7 +89,7 @@ The question this answers: why doesn't Eko City look like Lagos yet, and what ch
 
 ## 7. The pilot block
 - **Where:** Mushin Lanes, the crossroads at about (-319, -654) and the four blocks around it (`PILOT` in `src/eko/e2_build.js`: x -414..-268, z -709..-605).
-- **Compare:** open `eko-city.html?pilot=0` to see the old block in the same place.
+- **Compare:** open `eko-city.html?newlook=0` (or the older `?pilot=0`) to see the old city.
 - **The rest of the city is unchanged.**
   - Buildings outside the block have the same positions, sizes, paint and per-building variety (roofs, tanks, shops). The fingerprint of all 4,232 buildings is identical with the pilot on and off.
   - Furniture outside the block is identical except two wire spans that used to run into the block; they now join the new poles.
@@ -98,11 +98,25 @@ The question this answers: why doesn't Eko City look like Lagos yet, and what ch
 - **Mix in the pilot:** 36 buildings (13 bungalows, 15 two-storey, 7 flats, 1 four-storey), plus yards, walls, trees, a danfo stop, a keke rank, an okada park and stalls.
 
 ## 8. Completed and planned
-**Completed:** sections 4 to 7 where marked "Done in the pilot".
+**Completed:** everything marked done in sections 4 to 7, and the city-wide rollout in section 9.
 
 **Planned:**
-- apply the approved rules city-wide by district family (P2), including the haze;
-- modern-district kit (P2/P3);
-- moving transport (P4, Phase 4);
-- street life (P5, Phase 5);
+- moving transport (P4, Phase 4) and street life (P5, Phase 5);
+- churches and mosques, built with care;
+- real market halls on the Isale and Oyingbo market sites (for now they hold rows of open sheds);
 - view the remaining reference photos once Wikimedia allows it, and adjust.
+
+## 9. City-wide rollout (approved 2026-12-16)
+The pilot's rules now apply across the city, one recipe per district family (`PL_RECIPE` in `src/eko/e2c_streets.js`).
+
+| Family | Districts | What changed |
+|---|---|---|
+| Lower-infrastructure | Mushin Lanes, Ajeg Town (narrower plots, fewer walls), Workshop Quarter (sheds, yards, tall gabled workshops), Oyingbo Market (shops on nearly every plot, many stalls), Isale Market (Afro-Brazilian houses kept, built tight to the street, shops below) | Plots behind dirt forecourts, rusty zinc roofs, compound walls with gates and notices, outside stairs, container shops, stalls, yards, laterite ground, dusty side streets with sand edges and potholes and no paint, leaning poles with 6 lines and service drops |
+| Developing | Masha Park, Interchange, Sabo Heights, Gadget Village | Mixed 2–6 storeys with offices, more walls and trees, painted side streets with lighter wear, 4-line poles, fewer service drops, no red dust on the walls |
+| Modern | Royal Ikoyi, Marina Towers, Lekki Strip | Buildings and walls kept; Ikoyi compounds get a shut gate, a gatehouse, a hedge, palms and lawn trees; kerbs on the side streets; palms (VI, Lekki) or shade trees (Ikoyi) along the pavements |
+| Unchanged | Water Town, Port of Eko, airport | — |
+
+- **Crossroads scenes** (danfos loading, kekes waiting, okadas under a tree, stalls) at about 1 in 6 crossroads in the lower-infrastructure districts and 1 in 10 in the developing ones; the pilot crossroads always has all of them.
+- **Market sites:** the empty Isale Market and Oyingbo Market sites hold rows of open market sheds.
+- **Haze:** the everyday pale haze now covers the whole city in clear weather.
+- **The districts that keep the old rules are exactly as before:** their 280 buildings and 408 furniture items have identical fingerprints with the new look on and off.

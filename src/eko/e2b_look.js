@@ -154,11 +154,11 @@ const FCH=new Map();   // chunk key -> [{t,...}]
 function lgAddF(o){ const k=chunkKey(o.x,o.z); let l=FCH.get(k); if(!l){ l=[]; FCH.set(k,l); } l.push(o); }
 // buildings on a 20 m grid, to keep furniture out of them
 const LG_BG=new Map(); function lgIndexBuildings(){ EB.forEach((b,i)=>{ for(let x=Math.floor((b.x-b.w/2)/20);x<=Math.floor((b.x+b.w/2)/20);x++) for(let z=Math.floor((b.z-b.d/2)/20);z<=Math.floor((b.z+b.d/2)/20);z++){ const k=x+','+z; let l=LG_BG.get(k); if(!l){ l=[]; LG_BG.set(k,l); } l.push(i); } }); }
-function lgBHit(x0,z0,x1,z1){ for(let x=Math.floor(x0/20);x<=Math.floor(x1/20);x++) for(let z=Math.floor(z0/20);z<=Math.floor(z1/20);z++){ const l=LG_BG.get(x+','+z); if(l) for(const i of l){ const b=EB[i]; if(x1>b.x-b.w/2&&x0<b.x+b.w/2&&z1>b.z-b.d/2&&z0<b.z+b.d/2) return true; } } return false; }
+function lgBHit(x0,z0,x1,z1){ for(let x=Math.floor(x0/20);x<=Math.floor(x1/20);x++) for(let z=Math.floor(z0/20);z<=Math.floor(z1/20);z++){ const l=LG_BG.get(x+','+z); if(l) for(const i of l){ const b=EB[i]; if(x1>b.x-b.w/2&&x0<b.x+b.w/2&&z1>b.z-b.d/2&&z0<b.z+b.d/2) return true; } } return plOccHit(x0,z0,x1,z1); }
 function lgFree(x,z,r){ return !isWater(x,z)&&!nearBridge(x,z,3)&&!roadHit(x-r,z-r,x+r,z+r,0.1)&&!lgBHit(x-r,z-r,x+r,z+r)&&!inLandmark(x-r,z-r,x+r,z+r); }
-// inside the pilot, check against the buildings the old rules would have placed there, so the random sequence (and the rest of the city) stays the same
-function lgFreeP(x,z,r){ if(!inPilot(x,z)) return lgFree(x,z,r); if(isWater(x,z)||nearBridge(x,z,3)||roadHit(x-r,z-r,x+r,z+r,0.1)||inLandmark(x-r,z-r,x+r,z+r)) return false;
-  return !PILOT_GHOST.some(b=>x+r>b.x-b.w/2&&x-r<b.x+b.w/2&&z+r>b.z-b.d/2&&z-r<b.z+b.d/2); }
+// where the new street rules apply, check against the buildings the old rules would have placed there, so the random sequence (and the rest of the city) stays the same
+function lgFreeP(x,z,r){ if(!inNew(x,z)) return lgFree(x,z,r); if(isWater(x,z)||nearBridge(x,z,3)||roadHit(x-r,z-r,x+r,z+r,0.1)||inLandmark(x-r,z-r,x+r,z+r)) return false;
+  return !plGhostHit(x-r,z-r,x+r,z+r); }
 const LG_GUTTER=new Set(['dense','workshop','market','oldmarket','interchange','oldres']);
 const LG_KIOSK=new Set(['dense','workshop','market','oldmarket','interchange','oldres','campus']);
 function lgFurniture(){ lgIndexBuildings();
@@ -168,7 +168,7 @@ function lgFurniture(){ lgIndexBuildings();
     // electric poles with wires along one side of local and arterial roads
     if((r.cls==='loc'||r.cls==='art')&&st&&st!=='towers'&&st!=='airport'){ let prev=null; const side=r.cls==='art'?-1:1;
       for(let t=6;t<len-4;t+=29){ const [x,z]=at(t,side*(half+(r.cls==='art'?1.4:0.9))); if(!lgFreeP(x,z,0.35)){ prev=null; continue; }
-        const tr=ekoRng()<0.08; if(inPilot(x,z)){ prev=null; continue; } lgAddF({t:'pole',x,z,horiz:r.horiz,tr}); blockerC(x,z,0.4,0.4,9);
+        const tr=ekoRng()<0.08; if(inNew(x,z)&&(r.cls==='loc'||lgBHit(x-0.35,z-0.35,x+0.35,z+0.35))){ prev=null; continue; } lgAddF({t:'pole',x,z,horiz:r.horiz,tr}); blockerC(x,z,0.4,0.4,9);
         if(prev) lgAddF({t:'wire',x:prev[0],z:prev[1],bx:x,bz:z,horiz:r.horiz}); prev=[x,z]; } }
     // street lights on expressways (both sides) and arterial roads (the other side from the poles)
     if(r.cls==='exp'||r.cls==='art') for(const side of r.cls==='exp'?[-1,1]:[1]) for(let t=10;t<len-6;t+=38){ const [x,z]=at(t,side*(half+1.0)); if(!lgFree(x,z,0.3)) continue;
@@ -189,7 +189,7 @@ function lgFurniture(){ lgIndexBuildings();
   // kiosks with umbrellas at street corners
   for(const d of DISTRICTS){ if(!d.xs||!LG_KIOSK.has(d.style)) continue;
     for(let i=1;i<d.xs.length-1;i++) for(let j=1;j<d.zs.length-1;j++){ if(ekoRng()>0.32) continue; const sx=ePick([-1,1]), sz=ePick([-1,1]), o=d.rw/2+2.3, x=d.xs[i]+sx*o, z=d.zs[j]+sz*o;
-      if(!lgFreeP(x,z,1.6)) continue; const kc=ePick(['#f2c14e','#2e86c1','#27ae60','#c0392b','#ecf0f1','#8e44ad','#e67e22']), ku=ePick([['#c0392b','#f4f1ea'],['#2e86c1','#f2c14e'],['#27ae60','#f4f1ea'],['#e67e22','#2c3e50']]); if(inPilot(x,z)) continue; lgAddF({t:'kiosk',x,z,c:kc,u:ku,sx,sz});
+      if(!lgFreeP(x,z,1.6)) continue; const kc=ePick(['#f2c14e','#2e86c1','#27ae60','#c0392b','#ecf0f1','#8e44ad','#e67e22']), ku=ePick([['#c0392b','#f4f1ea'],['#2e86c1','#f2c14e'],['#27ae60','#f4f1ea'],['#e67e22','#2c3e50']]); if(inNew(x,z)) continue; lgAddF({t:'kiosk',x,z,c:kc,u:ku,sx,sz});
       blockerC(x,z,2.4,2.2,2.6); } }
   // furniture in places with no buildings still needs a chunk
   for(const k of FCH.keys()) if(!ECH.has(k)){ const [ci,cj]=k.split(',').map(Number); ECH.set(k,{k,cx:ci*ECH_SIZE-1400+ECH_SIZE/2,cz:cj*ECH_SIZE-1100+ECH_SIZE/2,i0:0,i1:-1,g:null}); }

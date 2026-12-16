@@ -41,9 +41,9 @@ window.__pl={world:'eko',low:()=>setQuality('low'),tod:t=>{ todMode='fixed'; tod
   pick:(x,z)=>{ const rc=new T.Raycaster(new T.Vector3(x,400,z),new T.Vector3(0,-1,0)); rc.layers.enableAll(); return rc.intersectObjects(scene.children,true).slice(0,4).map(h=>({y:+h.point.y.toFixed(3),type:h.object.type,inst:h.instanceId,mat:h.object.material&&h.object.material.type,col:h.object.material&&h.object.material.color&&h.object.material.color.getHexString(),geo:h.object.geometry.type,verts:h.object.geometry.attributes.position.count})); },
   pilot:()=>EB.filter(b=>b.pilot).map(b=>({x:+b.x.toFixed(1),z:+b.z.toFixed(1),w:+b.w.toFixed(1),d:+b.d.toFixed(1),h:+b.h.toFixed(1),s:b.pilot.s,type:b.pilot.type})),
   matCheck:()=>{ let meshes=0, bad=0, noImg=0; scene.traverse(o=>{ if(!o.isMesh&&!o.isLine) return; meshes++; const ms=Array.isArray(o.material)?o.material:[o.material]; for(const m of ms){ if(!m) bad++; else if(m.map&&!m.map.image) noImg++; } }); return {meshes,bad,noImg}; },
-  // fingerprint of everything outside the pilot rectangle (buildings with their per-building randomness, furniture), to prove the pilot changes nothing else
-  outsideList:()=>{ const out=(x,z)=>!(x>=PILOT.x0&&x<=PILOT.x1&&z>=PILOT.z0&&z<=PILOT.z1), r=[]; for(const [k,l] of FCH) for(const f of l) if(f.t!=='fn'&&out(f.x,f.z)) r.push([k,f.t,f.x.toFixed(1),f.z.toFixed(1)].join(' ')); return r; },
-  outside:()=>{ const out=(x,z)=>!(x>=PILOT.x0&&x<=PILOT.x1&&z>=PILOT.z0&&z<=PILOT.z1); let h=0; const add=v=>{ const t=String(v); for(let i=0;i<t.length;i++) h=(Math.imul(h,31)+t.charCodeAt(i))|0; };
+  // fingerprint of everything outside the rolled-out districts (buildings with their per-building randomness, furniture), to prove the pilot changes nothing else
+  outsideList:()=>{ const out=(x,z)=>!rolledAt(x,z), r=[]; for(const [k,l] of FCH) for(const f of l) if(f.t!=='fn'&&out(f.x,f.z)) r.push([k,f.t,f.x.toFixed(1),f.z.toFixed(1)].join(' ')); return r; },
+  outside:()=>{ const out=(x,z)=>!rolledAt(x,z); let h=0; const add=v=>{ const t=String(v); for(let i=0;i<t.length;i++) h=(Math.imul(h,31)+t.charCodeAt(i))|0; };
     let nb=0, nf=0; for(const b of EB) if(!b.pilot&&out(b.x,b.z)){ nb++; add([b.x.toFixed(2),b.z.toFixed(2),b.w.toFixed(2),b.h.toFixed(2),b.mat,b.c,b.tank,b.hid]); } const hb=h;
     for(const [k,l] of FCH) for(const f of l) if(f.t!=='fn'&&out(f.x,f.z)){ nf++; add([k,f.t,f.x.toFixed(2),f.z.toFixed(2),f.tr,f.c,f.ad]); } return {nb,nf,hb,h}; },
   dist:id=>{ const d=DIST_BY_ID[id]; return {xs:d.xs.map(Math.round),zs:d.zs.map(Math.round),rw:d.rw}; },

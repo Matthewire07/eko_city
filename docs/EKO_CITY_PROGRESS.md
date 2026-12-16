@@ -104,7 +104,7 @@ Decisions taken (developer said "go with your suggestions"): the game stays **Po
 The audit and plan are in `docs/EKO_CITY_VISUAL_AUDIT.md`. One street block in Mushin Lanes, around the crossroads at about (-319, -654), was rebuilt with Lagos street rules. **The rest of the city is unchanged until the developer approves.** Open `eko-city.html?pilot=0` to see the old block.
 
 ### Files
-- `src/eko/e2c_pilot.js` (new): the pilot's plots, buildings, walls, poles and wires, trees, vehicles, stalls, road dust and haze.
+- `src/eko/e2c_pilot.js` (new; renamed `e2c_streets.js` in Phase 3c): the pilot's plots, buildings, walls, poles and wires, trees, vehicles, stalls, road dust and haze.
 - `src/eko/e2_build.js`:
   - the `PILOT` rectangle and `?pilot=0`;
   - old rules still draw the same random numbers inside the pilot but place nothing there;
@@ -115,7 +115,7 @@ The audit and plan are in `docs/EKO_CITY_VISUAL_AUDIT.md`. One street block in M
   - furniture planning inside the pilot checks against the old buildings, so the random sequence is unchanged;
   - chunk extras can be drawing functions.
 - `src/eko/e3_boot.js`: test hooks `pilot`, `matCheck`, `outside`, `outsideList`, `dist`.
-- `build.py`: adds `e2c_pilot.js`.
+- `build.py`: adds `e2c_pilot.js` (now `e2c_streets.js`).
 
 ### Status
 | Check | Result |
@@ -133,3 +133,46 @@ The audit and plan are in `docs/EKO_CITY_VISUAL_AUDIT.md`. One street block in M
 ### Rollback
 `git checkout 2c5570c -- . && git rm -q --cached src/eko/e2c_pilot.js; rm -f src/eko/e2c_pilot.js docs/EKO_CITY_VISUAL_AUDIT.md`, then `python3 build.py`. The pilot adds no save data.
 
+
+## Phase 3c — City-wide street rollout (2026-12-16)
+
+Approved by the user after the Mushin pilot. The pilot rules now cover every district family. Full details are in `docs/EKO_CITY_VISUAL_AUDIT.md` §9.
+
+### Files
+- `src/eko/e2c_streets.js` (replaces `e2c_pilot.js`):
+  - per-style recipes, plot planning and pilot-style buildings;
+  - walls and gates, container shops, stalls, cars, generators and trees;
+  - road wear and potholes, poles and service drops, crossroads scenes (danfo, keke, okada);
+  - Ikoyi compound gates, Isale and Oyingbo market sheds, city-wide haze.
+- `src/eko/e2_build.js`: the `NEWLOOK` flag; `inNew()` and `famAt()`; low-density local roads; split merges.
+- `src/eko/e2b_look.js`: building hash by `hid`; skips kiosks and poles where the new rules apply; occupancy checks.
+- `src/eko/e3_boot.js`: test hooks.
+- `build.py`, `README.md`.
+
+### Families
+| Family | Districts | Look |
+|---|---|---|
+| Low | dense, workshop, market, oldmarket | laterite, walls, containers, wear, many wires |
+| Developing | oldres, interchange, campus, commercial | lighter treatment, offices and flats |
+| Modern | luxury, towers, estate | kerbs, palms or trees, Ikoyi gates and hedges |
+
+Water Town, the port and the airport are unchanged.
+
+### Status
+| Check | Result |
+|---|---|
+| Port Lumen build | Tested: byte-identical (sha256 eca5be1c…) |
+| Materials / page errors | Tested: 182 meshes, 0 bad, 0 errors |
+| Unrolled areas | Tested: identical with the new look on and off (280 buildings, 408 furniture items) |
+| Driving into buildings | Tested: 12/12 stops, 2.3–7.4 m from the wall |
+| Driving through districts | Tested: 16 of 18 routes pass both ways. The 2 misses are road ends that behave the same in the old city |
+| Walking | Tested: 10/10 |
+| Travel and saves | Tested: 3 round trips; cash kept; Port Lumen save untouched |
+| Boot | Tested: merge step 141 ms (was 46 ms); heap 23–24 MB (was 12–13 MB) |
+| Low quality | Tested (desktop Chromium): up to 212k triangles / 121 draw calls in Ajegunle (was 192k / 115) |
+| Real phones, Safari | Not tested |
+
+### Rollback
+- To show the old city: add `?newlook=0` to the URL. Nothing is saved, so this is safe.
+- To go back to the pilot only: `git checkout 2f05e39 -- . && git rm -q --cached src/eko/e2c_streets.js; rm -f src/eko/e2c_streets.js`, then `python3 build.py`.
+- To go back to before the pilot: use `2c5570c` the same way, then also remove `e2c_pilot.js` and the audit doc.

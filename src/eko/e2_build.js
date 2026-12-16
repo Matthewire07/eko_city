@@ -13,10 +13,11 @@ const ECH_SIZE=200, ECH_LOAD=330, ECH_DROP=460, ECH_LOAD_LOW=230, ECH_DROP_LOW=3
 const ekoLm=c=>new T.MeshLambertMaterial({color:c});
 // a flat horizontal quad (2 triangles), for paint and other things seen only from above
 function flat(col,x,y,z,sx,sz,batch=SB){ put('lam','plane',col,x,y,z,sx,sz,1,0,-HP,0,batch); }
-// pilot street block (Phase 3 visual authenticity): new street rules apply only inside this rectangle until reviewed. ?pilot=0 turns it off for comparison
-const PILOT={x0:-414,x1:-268,z0:-709,z1:-605}, PILOT_ON=!/[?&]pilot=0/.test(location.search);
-const PILOT_GHOST=[]; let EB_SEQ=0;   // buildings the old rules would have placed in the pilot (furniture planning still checks against them, so its random numbers don't change)
-function inPilot(x,z){ return PILOT_ON&&x>=PILOT.x0&&x<=PILOT.x1&&z>=PILOT.z0&&z<=PILOT.z1; }
+// Lagos street rules (e2c_streets.js) replace the old building rules in the rolled-out districts; ?newlook=0 (or ?pilot=0) shows the old city.
+// PILOT is the crossroads the rules were first tried on.
+const PILOT={x0:-414,x1:-268,z0:-709,z1:-605}, NEWLOOK=!/[?&](pilot|newlook)=0/.test(location.search);
+const PILOT_GHOST=[]; let EB_SEQ=0;   // buildings the old rules would have placed there (furniture planning still checks against them, so its random numbers don't change)
+function inNew(x,z){ const f=famAt(x,z); return f==='low'||f==='dev'; }
 function chunkKey(x,z){ return Math.floor((x+1400)/ECH_SIZE)+','+Math.floor((z+1100)/ECH_SIZE); }
 
 // ---------- ground and water ----------
@@ -56,14 +57,14 @@ function ekoPlanRoads(){
 }
 function ekoRoads(){
   for(const r of ROADS){ const cx=(r.x0+r.x1)/2, cz=(r.z0+r.z1)/2, w=r.x1-r.x0, d=r.z1-r.z0;
-    put('lam','box',r.cls==='loc'?'#4a4b4f':'#3a3c41',cx,-0.03,cz,w,0.06,d);
+    put('lam','box',r.cls==='loc'?(famAt(cx,cz)==='low'?'#5f5b54':'#4a4b4f'):'#3a3c41',cx,-0.03,cz,w,0.06,d);   // side streets in the lower-infrastructure districts are dusty
     // kerbs on the main roads
     if(r.cls!=='loc') for(const s of [-1,1]){ if(r.horiz) put('lam','box','#bdb8ac',cx,0.06,cz+s*(d/2+0.4),w,0.12,0.8); else put('lam','box','#bdb8ac',cx+s*(w/2+0.4),0.06,cz,0.8,0.12,d); }
     // markings: yellow centre line on expressways, white dashes elsewhere
     const len=r.horiz?w:d;
     if(r.cls==='exp'){ for(const s of [-0.35,0.35]){ if(r.horiz) flat('#e8c547',cx,0.011,cz+s,len,0.25); else flat('#e8c547',cx+s,0.011,cz,0.25,len); }
       for(const s of [-1,1]) for(let t=-len/2+3;t<len/2-3;t+=9){ if(r.horiz) flat('#e9e7df',cx+t,0.011,cz+s*r.w/4,4,0.2); else flat('#e9e7df',cx+s*r.w/4,0.011,cz+t,0.2,4); } }
-    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.horiz?inPilot(cx+t,cz):inPilot(cx,cz+t)) continue; if(r.horiz) flat('#d9d6cc',cx+t,0.011,cz,3,0.18); else flat('#d9d6cc',cx,0.011,cz+t,0.18,3); }
+    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.cls==='loc'&&famAt(cx,cz)==='low') break; if(r.horiz) flat('#d9d6cc',cx+t,0.011,cz,3,0.18); else flat('#d9d6cc',cx,0.011,cz+t,0.18,3); }
   }
 }
 
@@ -163,7 +164,7 @@ for(const k in STYLE) STYLE[k].id=k;
 function addBuilding(st,x,z,w,d,h,matOverride){ if(isWater(x-w/2,z-d/2)||isWater(x+w/2,z+d/2)||isWater(x-w/2,z+d/2)||isWater(x+w/2,z-d/2)) return false;
   if(roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1.5)||inLandmark(x-w/2,z-d/2,x+w/2,z+d/2)) return false;
   for(const [px,pz] of [[x,z],[x-w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2],[x+w/2,z-d/2]]) if(nearBridge(px,pz,6)) return false;
-  const mat=matOverride||ePick(st.mats), c=ePick(st.cols), tank=ekoRng()<(st.tank||0), seq=EB_SEQ++; if(inPilot(x,z)){ PILOT_GHOST.push({x,z,w,d,seq,k:chunkKey(x,z)}); return true; }
+  const mat=matOverride||ePick(st.mats), c=ePick(st.cols), tank=ekoRng()<(st.tank||0), seq=EB_SEQ++; if(inNew(x,z)){ PILOT_GHOST.push({x,z,w,d,seq,k:chunkKey(x,z)}); return true; }
   const i=EB.length; EB.push({x,z,w,d,h,mat,c,st:st.id,tank,k:chunkKey(x,z),seq});
   addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,h); return true; }
 // fill one block (between streets) according to the district style
@@ -201,11 +202,11 @@ function ekoPlan(){
   // port (no street grid): rows of warehouses and container yards
   { const d=DIST_BY_ID.apapa, st=STYLE.port; for(let x=d.x0+20;x<d.x1-60;x+=110) fillBlock(d,st,x,d.z0+20,x+90,d.z1-30); }
   // compound walls, lawns, containers and building sites (static)
-  for(const [x0,z0,x1,z1,h] of WALLS){ if(inPilot((x0+x1)/2,(z0+z1)/2)||roadHit(x0,z0,x1,z1,0.2)||isWater((x0+x1)/2,(z0+z1)/2)) continue; box('lam','#e7e1d3',(x0+x1)/2,0,(z0+z1)/2,Math.max(0.4,x1-x0),h,Math.max(0.4,z1-z0)); addBlocker(x0,z0,x1,z1,h); }
+  for(const [x0,z0,x1,z1,h] of WALLS){ if(inNew((x0+x1)/2,(z0+z1)/2)||roadHit(x0,z0,x1,z1,0.2)||isWater((x0+x1)/2,(z0+z1)/2)) continue; box('lam','#e7e1d3',(x0+x1)/2,0,(z0+z1)/2,Math.max(0.4,x1-x0),h,Math.max(0.4,z1-z0)); addBlocker(x0,z0,x1,z1,h); }
   for(const [x0,z0,x1,z1] of LAWNS) put('lam','box','#6f9a4f',(x0+x1)/2,-0.05,(z0+z1)/2,x1-x0,0.02,z1-z0);
   const CC=['#c0392b','#2e86c1','#27ae60','#d68910','#7d3c98','#566573','#a04000'];
   for(const [x,z,two] of CONTAINERS){ if(roadHit(x-7,z-2,x+7,z+2,1)||isWater(x,z)) continue; const c=ePick(CC); put('corr','box',c,x,1.3,z,12,2.6,2.5); if(two) put('corr','box',ePick(CC),x,3.9,z,12,2.6,2.5); addBlocker(x-6,z-1.25,x+6,z+1.25,two?5.2:2.6); }
-  for(const [x,z,w,d] of CONSTRUCTION){ if(inPilot(x,z)||roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1)) continue; const fl=eI(2,4); for(let f=0;f<=fl;f++) put('lam','box','#a9a59c',x,f*3.2,z,w,0.3,d);
+  for(const [x,z,w,d] of CONSTRUCTION){ if(inNew(x,z)||roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1)) continue; const fl=eI(2,4); for(let f=0;f<=fl;f++) put('lam','box','#a9a59c',x,f*3.2,z,w,0.3,d);
     for(const sx of [-1,0,1]) for(const sz of [-1,1]) put('lam','box','#a9a59c',x+sx*(w/2-0.3),fl*1.6,z+sz*(d/2-0.3),0.4,fl*3.2,0.4);
     put('lam','box','#c7a64a',x,0,z+d/2+1,w,2.2,0.15); addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,fl*3.2); }
   ekoShell();

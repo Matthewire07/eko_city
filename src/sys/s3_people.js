@@ -34,12 +34,13 @@ function pplPoliceSee(x,z){ if(typeof COPS==='undefined') return false; const R=
   for(const c of COPS){ if(!c.active||c.dis||!c.vis) continue; const d=Math.hypot(c.vis.x-x,c.vis.z-z); if(d<R&&(d<10||polLOS(c.vis.x,c.vis.z,x,z))) return true; }
   for(const o of OFFICERS){ if(o.dead) continue; const d=Math.hypot(o.x-x,o.z-z); if(d<60&&polLOS(o.x,o.z,x,z)) return true; } return false; }
 // heat from a report: the police learn where it happened (not where you are now)
-function pplHeat(why,x,z,seen){ PPL.direct=true; try{ addHeat(1,why); } finally { PPL.direct=false; }
+function pplHeat(why,x,z,seen){ if(!indoor&&simTime<heatCool){ PPL.pending.push({t:heatCool+0.05,force:true,seen,x,z,why}); return; }   // the game ignores heat for 3 s after heat: hold the report, don't lose it
+  PPL.direct=true; try{ addHeat(1,why); } finally { PPL.direct=false; }
   if(!seen&&typeof polReport==='function'&&typeof POL!=='undefined'&&POL) polReport(x,z,why); }
 function pplEvent(type,x,z,o){ if(!PSYS3.on) return null; o=o||{}; const E=EVP[type]; if(!E) return null;
   const inc=o.inc||++PPL.inc; let I=PPL.incs.get(inc); if(!I){ I={type,x,z,t:simTime,reported:false,crime:o.crime!=null?o.crime:E.crime}; PPL.incs.set(inc,I); }
   const ev={type,x,z,t:simTime,inc,crime:I.crime,victim:o.victim||null,byPlayer:o.byPlayer!==false};
-  if(ev.crime&&ev.byPlayer&&E.why&&!I.reported&&!indoor&&pplPoliceSee(x,z)){ I.reported=true; pplHeat(E.why.replace(/was reported|were reported|reported/,'seen by the police').replace('A witness seen by the police','The police saw'),x,z,true); }
+  if(ev.crime&&ev.byPlayer&&E.why&&!I.reported&&!indoor&&!(E.minor&&wanted>=2)&&pplPoliceSee(x,z)){ I.reported=true; pplHeat(E.why.replace(/was reported|were reported|reported/,'seen by the police').replace('A witness seen by the police','The police saw'),x,z,true); }
   if(E.r>0) for(const p of PEDS) pplNotice(p,ev,E);
   for(const v of VICTIMS) if(v.st) pplNotice(v,ev,E);
   if(PPL.incs.size>60){ for(const [k,q] of PPL.incs) if(simTime-q.t>90) PPL.incs.delete(k); }
@@ -285,7 +286,7 @@ function pplPassengers(dt){ if(typeof RIDE==='undefined'||!RIDE||!RIDE.bus) retu
 // reports that come in a little later (a driver who drove off, then called)
 const _updatePoliceS3=updatePolice;
 updatePolice=function(dt){ _updatePoliceS3(dt); if(!PSYS3.on) return;
-  for(let i=PPL.pending.length-1;i>=0;i--){ const q=PPL.pending[i]; if(simTime<q.t) continue; PPL.pending.splice(i,1); if(q.none) continue; const I=PPL.incs.get(q.inc);
+  for(let i=PPL.pending.length-1;i>=0;i--){ const q=PPL.pending[i]; if(simTime<q.t) continue; PPL.pending.splice(i,1); if(q.none) continue; if(q.force){ if(!indoor) pplHeat(q.why,q.x,q.z,q.seen); continue; } const I=PPL.incs.get(q.inc);
     if(I&&I.reported){ if(wanted&&typeof polReport==='function') polReport(q.x,q.z,q.why); continue; } if(I) I.reported=true; const E=I&&EVP[I.type]; if((!E||E.minor)&&wanted>=2){ if(typeof polReport==='function') polReport(q.x,q.z,q.why); continue; } if(!indoor) pplHeat(q.why,q.x,q.z,false); } };
 PSYS3.off=()=>{ for(const p of PPL.eko){ scene.remove(p.P.g); const i=PEDS.indexOf(p); if(i>=0) PEDS.splice(i,1); } PPL.eko.length=0;   // the older code can't walk Eko pavements
   for(const p of PEDS){ if(p.st&&p.st!=='walking'){ p.st='walking'; p.flee=0; p.fight=0; if(p.free) backToPath(p); } }

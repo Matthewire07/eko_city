@@ -355,3 +355,42 @@ The worst spot is 147 calls (limit 150) and 270k triangles (limit 350k). That me
 - Real phones and Safari: not tested.
 
 **Rollback:** remove `'sys/s3_people.js'` from `SYS` in `build.py`. Port Lumen's previous pedestrians, carjacking and dice-roll heat come back unchanged, and Eko City goes back to having no pedestrians.
+
+## 12. Stage 5: integrated tests, performance, final state
+
+**Fixes made during Stage 5** (in `src/sys/s3_people.js`)
+- **Lost witness reports.** The game ignores new heat for 3 s after any heat (`heatCool`), so a witness report arriving in that window was silently lost. Reports in that window are now held and delivered just after it ends.
+- **Stars for crashes during a chase.** With police watching, every crash into traffic added a star (a 60 s Eko escape test went from 2 to 4 stars). At 2 stars or more, minor events (crashes, pavement driving, attempted thefts) now only tell the police where you are, whether a witness or a police officer saw them. Escape times are back to the Stage 3 range.
+
+**Integrated real-frame session** (`tint.js`; the real game loop with all three systems)
+- **Steps:** drive with weaving and the horn, get out, draw a pistol and fire, carjack the nearest car, take 3 stars and drive off.
+- **Both worlds:** 0 errors, and `VSYS`, `PSYS` and `PSYS3` stayed on with 0 internal errors and no invalid positions.
+- **What happened:**
+  - Shots scattered nearby people (Port Lumen: 7 reacting, back to 3 after 15 s).
+  - The carjack produced a fleeing driver in Eko, and a driver who drove off in Port Lumen.
+  - The chase reached 4 stars with 3 police cars.
+- **Not covered:** frame rate in this session comes from the headless software renderer (6–7 fps), not real hardware.
+
+**Logic cost per frame** (`tcpu.js`: every update except rendering, scripted drive plus a 2-star chase, 900 frames)
+
+| | Average | p99 | Worst |
+|---|---|---|---|
+| Port Lumen, before systems | 0.70 ms | 1.2 ms | 4.3 ms |
+| Port Lumen, with systems | 1.00 ms | 2.2 ms | 4.8 ms |
+| Eko City, before systems | 0.24 ms | 3.6 ms | 5.1 ms |
+| Eko City, with systems | 0.66 ms | 3.9 ms | 6.4 ms |
+
+The Eko "before" build had no pedestrians, and its police never started a chase in that run, so the gap is partly not like-for-like. Either way, the added cost is under half a millisecond a frame on this machine. A phone may be 3–5× slower.
+
+**Draw-call budget (Low)**
+- **Eko City:** 47–147 calls and 161k–271k triangles over 8 spots, against a budget of 150 calls and 350k triangles. People add 2–5 calls and up to 21k triangles; parked cars are off on Low.
+- **Port Lumen:** unchanged by these systems (69–320 calls, same as the build without them). Port Lumen was already above 150 before this work; that budget was set for Eko City.
+
+**Regressions** on the final build: see the Stage 5 report in the conversation and the summary in `docs/EKO_CITY_PROGRESS.md` (Phase 4 systems).
+
+**Rollback of the whole systems work** (Stages 2–4)
+- **Switch it off without changing code:** set `SYS = []` in `build.py` and run `python3 build.py`. Both pages then build exactly as before Stage 2, apart from the two dev hooks.
+- **One stage at a time:** remove the last entries of `SYS`, in this order: `s3_people.js` (Stage 4), `s2_police.js` (Stage 3), then `s1_vehicles.js` (Stage 2). Each later file depends on the earlier ones, so remove from the end.
+- **In git:** `git checkout 897c8cb -- . && git rm -rq --cached src/sys && rm -rf src/sys`, then `python3 build.py`. 897c8cb is Phase 4 transport, before this work.
+- **Saves:** none of this adds save data, and the save formats are unchanged.
+- **Automatic fallback:** at run time, each system switches itself off after 3 errors within 10 s and hands over to the previous code.

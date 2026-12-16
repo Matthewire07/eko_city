@@ -244,3 +244,29 @@ All of it is in the new file `src/eko/e4_transport.js`.
 ### Rollback
 - Road lookup now registers every cell a road covers, not just its centre line (this was why the BRT fine never fired at first).
 - Code: `git checkout 743c5c0 -- . && git rm -q --cached src/eko/e4_transport.js; rm -f src/eko/e4_transport.js`, then `python3 build.py`. Phase 4 adds no save data.
+
+## Phase 4b — Systems: driving, police and people, in both worlds (2026-12-16)
+
+The developer asked that this apply to Port Lumen as well as Eko City. Full details, test numbers and limits are in `docs/EKO_SYSTEMS_AUDIT.md` (§9–§12).
+
+### Files
+- `src/sys/s1_vehicles.js`: shared vehicle physics, traffic drivers and the collision pass.
+- `src/sys/s2_police.js`: police that drive, see and search.
+- `src/sys/s3_people.js`: pedestrians, witnesses, carjack reactions and Eko pavement pedestrians.
+- `build.py`: the `SYS` list adds these files to both pages.
+
+### Status
+| Feature | Status |
+|---|---|
+| Shared vehicle physics, traffic that brakes, queues, passes and reverses out of trouble | **Implemented and tested** (90 s soaks: Port Lumen 0 hits, 0 stuck; Eko 0–3 light hits, 0 stuck at the end) |
+| Police on real physics, with sight lines, search and officers on foot | **Implemented and tested** (busts, chases, escapes; 0 frames in buildings, 0 teleports) |
+| Pedestrian reactions, witnesses who report, carjack decisions, parked cars with alarms | **Implemented and tested** (scripted) |
+| Eko City pedestrians (3, 9 or 14 by quality), with Lagos lines | **Implemented and tested** (scripted; one screenshot check) |
+| Automatic fallback to the previous code after repeated errors | **Tested** in both worlds for all three systems |
+| Eko Low budget | **Tested:** worst 147 draw calls and 271k triangles (budget 150 / 350k) |
+| Port Lumen save, travel between cities | **Tested:** save untouched over 3 round trips |
+| Balance by hand (how easy escaping or carjacking feels) | **Not tested** |
+| Real phones, Safari | **Not tested** |
+
+### Rollback
+Set `SYS = []` in `build.py` and rebuild, or remove entries from the end of `SYS` one stage at a time. In git: `git checkout 897c8cb -- . && git rm -rq --cached src/sys && rm -rf src/sys`, then `python3 build.py`. No save data was added.

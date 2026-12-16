@@ -58,7 +58,7 @@ function pplNotice(p,ev,E){ if(p.dead||p.x==null||p===ev.victim) return; pplInit
 // enter a state (if it is at least as urgent as what they're doing, or what they're doing is done)
 function pplSet(p,st,dur,force){ pplInit(p); const cur=p.st, busy=ST_PRI[cur]>0&&p.stT<p.stDur;
   if(!force&&busy&&ST_PRI[st]<ST_PRI[cur]) return false;
-  p.st=st; p.stT=0; const D=ST_DUR[st]||[2,3]; p.stDur=dur!=null?dur:R1(D[0],D[1]);
+  p.st=st; p.stT=0; p.leg=null; const D=ST_DUR[st]||[2,3]; p.stDur=dur!=null?dur:R1(D[0],D[1]);
   if(st!=='walking'&&st!=='returning'){ if(!p.temp) startFree(p); else { p.fx=p.x; p.fz=p.z; } }
   p.flee=st==='fleeing'?p.stDur:0; p.fight=st==='confronting'?p.stDur:0; if(p.talk&&st!=='walking'){ p.talk=false; if(talkingPed===p) closeDialog(); }
   if(st==='reporting'){ p.P.gesture('Interact',1.2); pplSay(p,'call',0.8); } if(st==='confronting') pplSay(p,'fight',0.8); if(st==='recovering') pplSay(p,'calm',0.3);
@@ -140,26 +140,50 @@ function pplRoutinePL(p,dt,raining,honkNow,rel){
   const snap=p.x==null; p.x=x; p.z=z; p.h=snap?h:angLerp(p.h,h,1-Math.exp(-8*dt)); return p.talk?0:v; }
 
 // ---------- Eko City pedestrians: walking the pavements of streets near the player ----------
-const EKO_WALK=E=>E&&E.ok!==undefined&&!E.br&&E.cls!=='exp'&&E.cls!=='bridge'&&E.len>14;
+const EKO_WALK=E=>E&&E.ok!==undefined&&!E.br&&E.cls!=='exp'&&E.cls!=='bridge'&&E.len>14&&ekoSb(E)-ekoSa(E)>4;
 function ekoPedOff(E,side){ return side*(E.w/2+1.15); }
+// how far from a junction centre the pavement stops (the kerb line of the widest road there, plus a step)
+const EKO_CW=new Map(); function ekoCw(node){ let c=EKO_CW.get(node); if(c==null){ c=2; for(const i of RG.N[node].e){ const F=RG.E[i]; if(F) c=Math.max(c,F.w/2+1.9); } EKO_CW.set(node,c); } return c; }
+function ekoSa(E){ return ekoCw(E.a); } function ekoSb(E){ return E.len-ekoCw(E.b); }
 function ekoPedFree(x,z){ return !insideWall(x,z,1)&&!insideBlocker(x,z,0.8)&&!(isWater(x,z)&&!bridgeAt(x,z,0)); }
 function ekoPedPlace(p,rMin,rMax){ for(let k=0;k<30;k++){ const a=R1(0,TAU), d=R1(rMin,rMax), x=FX+Math.sin(a)*d, z=FZ+Math.cos(a)*d, r=rgAt(x,z); if(!r||!EKO_WALK(r.E)) continue;
-    const E=r.E, side=r.lat>=0?1:-1, s=clamp(r.s,2,E.len-2); rgPt(E,1,s,ekoPedOff(E,side),_tp); if(!ekoPedFree(_tp.x,_tp.z)) continue;
+    const E=r.E, side=r.lat>=0?1:-1, s=clamp(r.s,ekoSa(E)+0.5,ekoSb(E)-0.5); rgPt(E,1,s,ekoPedOff(E,side),_tp); if(!ekoPedFree(_tp.x,_tp.z)) continue;
     if(d<70&&typeof polInView==='function'&&polInView(_tp.x,_tp.z)&&d<rMax) continue;
-    p.rt={e:E.i,s,side,dir:Math.random()<0.5?1:-1}; p.x=_tp.x; p.z=_tp.z; p.fx=p.x; p.fz=p.z; p.free=false; p.blkN=0; return true; } return false; }
-function ekoPedBack(p){ p.free=false; const r=rgAt(p.x,p.z); if(r&&EKO_WALK(r.E)){ const side=r.lat>=0?1:-1; rgPt(r.E,1,clamp(r.s,1,r.E.len-1),ekoPedOff(r.E,side),_tp); if(ekoPedFree(_tp.x,_tp.z)){ p.rt={e:r.E.i,s:clamp(r.s,1,r.E.len-1),side,dir:p.rt?p.rt.dir:1}; return; } }
+    p.rt={e:E.i,s,side,dir:Math.random()<0.5?1:-1}; p.leg=null; p.x=_tp.x; p.z=_tp.z; p.fx=p.x; p.fz=p.z; p.free=false; p.blkN=0; return true; } return false; }
+function ekoPedBack(p){ p.free=false; const r=rgAt(p.x,p.z); if(r&&EKO_WALK(r.E)){ const side=r.lat>=0?1:-1; const s1=clamp(r.s,ekoSa(r.E)+0.5,ekoSb(r.E)-0.5); rgPt(r.E,1,s1,ekoPedOff(r.E,side),_tp); if(ekoPedFree(_tp.x,_tp.z)){ p.rt={e:r.E.i,s:s1,side,dir:p.rt?p.rt.dir:1}; return; } }
   if(!ekoPedPlace(p,15,60)) ekoPedPlace(p,60,120); }
+// a crossing: from the kerb where they are to the point they want on the far side (or round the corner)
+function ekoOnRoad(x0,z0,x1,z1){ for(let k=1;k<=5;k++){ const t=k/6; if(rgAt(x0+(x1-x0)*t,z0+(z1-z0)*t)) return true; } return false; }
+// is the crossing clear? no moving vehicle reaches the line while they'd be on it (plus a margin), and nothing is parked across it
+function ekoGap(x0,z0,x1,z1,T){ if(typeof VB==='undefined'||!VSYS.on) return true; const sx=x1-x0, sz=z1-z0, L2=sx*sx+sz*sz||1, mx=(x0+x1)/2, mz=(z0+z1)/2;
+  const dseg=(px,pz)=>{ const t=clamp(((px-x0)*sx+(pz-z0)*sz)/L2,0,1); return Math.hypot(px-x0-sx*t,pz-z0-sz*t); };
+  for(const o of VB){ if(o.ped||o.kind==='parked'||o.kind==='parkdanfo') continue; const ex=o.x-mx, ez=o.z-mz; if(ex>90||ex<-90||ez>90||ez<-90) continue;
+    const r=o.len/2+1.4, sp=Math.hypot(o.wx||0,o.wz||0);
+    if(sp<0.6){ if(dseg(o.x,o.z)<o.len/2+0.4) return false; continue; }
+    const d0=dseg(o.x,o.z); if(d0<14&&((mx-o.x)*o.wx+(mz-o.z)*o.wz)>0) return false;   // close and coming this way (may be turning in)
+    for(let t=0;t<=T+2;t+=0.4){ if(dseg(o.x+o.wx*t,o.z+o.wz*t)<r) return false; } }
+  return true; }
+function ekoLeg(p,dt,v){ const L=p.leg, dx=L.x1-p.x, dz=L.z1-p.z, d=Math.hypot(dx,dz), w=Math.max(1.2,v*1.25);
+  if(!L.go){ L.wait+=dt; if((L.chk-=dt)<=0){ L.chk=0.25; if(ekoGap(p.x,p.z,L.x1,L.z1,d/w)){ L.go=true; PPL.crossN=(PPL.crossN||0)+1; PPL.waitMax=Math.max(PPL.waitMax||0,L.wait); } }
+    if(!L.go&&L.wait>20){ const B=L.back; p.rt={e:B.e,s:B.s,side:B.side,dir:-B.dir}; p.leg=null; PPL.giveUp=(PPL.giveUp||0)+1; return 0; }   // waited long enough: go back the way they came
+    if(!L.go){ p.h=angLerp(p.h||0,Math.atan2(dx,dz),1-Math.exp(-6*dt)); return 0; } }
+  if(d<0.15||v===0&&L.road===false){ p.leg=null; return 0; }
+  const st=Math.min(d,w*dt); p.x+=dx/d*st; p.z+=dz/d*st; p.h=angLerp(p.h||0,Math.atan2(dx,dz),1-Math.exp(-10*dt)); if(d-st<0.15) p.leg=null; return w; }
 function pplRoutineEko(p,dt,rel){ const R=p.rt; if(!R){ ekoPedPlace(p,40,110); return 0; }
-  if(rel&&!indoor&&Math.hypot(p.x-FX,p.z-FZ)>140&&!p.talk){ if(!ekoPedPlace(p,60,120)) return 0; }
-  let E=RG.E[R.e]; const nervous=p.mem&&p.mem.some(m=>simTime-m.t<30), v=p.talk?0:p.v*(p.mad>0?2.4:nervous?1.35:1);
+  if(rel&&!indoor&&Math.hypot(p.x-FX,p.z-FZ)>140&&!p.talk){ p.leg=null; ekoPedPlace(p,60,120); return 0; }   // placed afresh near you (p.rt is new)
+  const nervous=p.mem&&p.mem.some(m=>simTime-m.t<30), v=p.talk?0:p.v*(p.mad>0?2.4:nervous?1.35:1);
+  if(p.leg) return ekoLeg(p,dt,v||p.v);
+  let E=RG.E[R.e]; const back={e:R.e,s:clamp(R.s,0,E.len),side:R.side,dir:R.dir};
   R.s+=R.dir*v*dt;
-  if(R.s<0||R.s>E.len){ const node=R.s<0?E.a:E.b, N=RG.N[node], opts=N.e.filter(i=>i!==E.i&&EKO_WALK(RG.E[i]));
-    if(opts.length&&Math.random()<0.85){ const F=RG.E[pick(opts)], fromA=F.a===node; R.e=F.i; R.dir=fromA?1:-1; R.s=fromA?0.5:F.len-0.5; R.side=Math.random()<0.5?1:-1; E=F; }
-    else { R.dir=-R.dir; R.s=clamp(R.s,0,E.len); R.side=-R.side; } }
+  if(R.s<ekoSa(E)||R.s>ekoSb(E)){ const node=R.s<ekoSa(E)?E.a:E.b, N=RG.N[node], opts=N.e.filter(i=>i!==E.i&&EKO_WALK(RG.E[i]));
+    if(opts.length&&Math.random()<0.85){ const F=RG.E[pick(opts)], fromA=F.a===node; R.e=F.i; R.dir=fromA?1:-1; R.s=fromA?ekoSa(F)+0.3:ekoSb(F)-0.3; R.side=Math.random()<0.5?1:-1; E=F; }
+    else { R.dir=-R.dir; R.s=clamp(R.s,ekoSa(E),ekoSb(E)); R.side=Math.random()<0.5?R.side:-R.side; } }
   rgPt(E,1,R.s,ekoPedOff(E,R.side),_tp);
   // something in the way (a stall, a wall, the lagoon): turn round, and after a few tries, cross over
-  if(((p.chk=(p.chk||0)+1)%10)===0){ const ax=_tp.x+E.ux*R.dir*1.4, az=_tp.z+E.uz*R.dir*1.4; if(!ekoPedFree(ax,az)){ R.dir=-R.dir; if(++p.blkN>3){ R.side=-R.side; p.blkN=0; } } }
-  if(!ekoPedFree(_tp.x,_tp.z)){ R.side=-R.side; rgPt(E,1,R.s,ekoPedOff(E,R.side),_tp); if(!ekoPedFree(_tp.x,_tp.z)){ ekoPedPlace(p,40,110); return 0; } }
+  if(((p.chk=(p.chk||0)+1)%10)===0){ const ax=_tp.x+E.ux*R.dir*1.4, az=_tp.z+E.uz*R.dir*1.4; if(!ekoPedFree(ax,az)){ R.dir=-R.dir; if(++p.blkN>3){ R.side=-R.side; p.blkN=0; rgPt(E,1,R.s,ekoPedOff(E,R.side),_tp); } } }
+  if(!ekoPedFree(_tp.x,_tp.z)){ R.side=-R.side; rgPt(E,1,R.s,ekoPedOff(E,R.side),_tp); if(!ekoPedFree(_tp.x,_tp.z)){ p.leg=null; ekoPedPlace(p,40,110); return 0; } }
+  // a new spot more than a step away (round a corner, or over the road): walk there, and over a road only when there's a gap
+  if(p.x!=null&&Math.hypot(_tp.x-p.x,_tp.z-p.z)>0.4){ const road=ekoOnRoad(p.x,p.z,_tp.x,_tp.z); if(Math.hypot(_tp.x-p.x,_tp.z-p.z)>45){ ekoPedPlace(p,40,110); return 0; } p.leg={x1:_tp.x,z1:_tp.z,road,go:!road,wait:0,chk:0,back}; return 0; }
   let h=Math.atan2(E.ux*R.dir,E.uz*R.dir); if(p.talk&&onFoot) h=Math.atan2(av.x-_tp.x,av.z-_tp.z);
   const snap=p.x==null; p.x=_tp.x; p.z=_tp.z; p.h=snap?h:angLerp(p.h||0,h,1-Math.exp(-8*dt)); return v; }
 function ekoPedCount(){ return quality==='low'?3:quality==='medium'?9:14; }
@@ -291,3 +315,7 @@ updatePolice=function(dt){ _updatePoliceS3(dt); if(!PSYS3.on) return;
 PSYS3.off=()=>{ for(const p of PPL.eko){ scene.remove(p.P.g); const i=PEDS.indexOf(p); if(i>=0) PEDS.splice(i,1); } PPL.eko.length=0;   // the older code can't walk Eko pavements
   for(const p of PEDS){ if(p.st&&p.st!=='walking'){ p.st='walking'; p.flee=0; p.fight=0; if(p.free) backToPath(p); } }
   for(const v of VICTIMS){ v.t=Math.min(v.t??3,3); v.fight=false; } };
+
+// people on a crossing are something drivers see and brake for (not part of the collision pass)
+VB_HOOKS.push((VB,vbE)=>{ if(!PSYS3.on||!IS_EKO) return; for(const p of PPL.eko){ const L=p.leg; if(!L||!L.go||!L.road||p.x==null) continue; if(Math.abs(p.x-FX)>150||Math.abs(p.z-FZ)>150) continue;
+  const o=vbE(); o.ref=p; o.kind='xped'; o.ped=true; o.ghost=true; o.x=p.x; o.z=p.z; o.y=footY(p.x,p.z)-0.2; o.h=p.h||0; o.len=0.8; o.wid=0.8; o.circ=null; o.wx=0; o.wz=0; o.im=0; o.legit=true; VB.push(o); } });

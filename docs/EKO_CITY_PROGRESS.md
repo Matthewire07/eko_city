@@ -270,3 +270,51 @@ The developer asked that this apply to Port Lumen as well as Eko City. Full deta
 
 ### Rollback
 Set `SYS = []` in `build.py` and rebuild, or remove entries from the end of `SYS` one stage at a time. In git: `git checkout 897c8cb -- . && git rm -rq --cached src/sys && rm -rf src/sys`, then `python3 build.py`. No save data was added.
+
+## Phase 4c — Crossing pedestrians, the motorbike, okadas and kekes (2026-12-16)
+
+### What changed
+- **Pedestrians wait for a gap at junctions (Eko City).**
+  - They now stop at the kerb before crossing. They check the traffic every quarter second and cross only when no vehicle is in the crossing or about to reach it.
+  - They walk across instead of jumping to the far side.
+  - After 20 s with no gap, they turn back.
+  - Drivers see a person on the crossing and brake for them.
+  - Pedestrians turn at the kerb, not in the middle of the junction.
+  - Fixed an old bug: pedestrians far from the player were never actually moved back near them.
+- **New models (supplied by the developer, CC-BY-4.0).**
+  - "Honda CB 750 F Super Sport 1970" by Alex.Ka. (https://sketchfab.com/Alex.Ka.).
+  - "3D Model – Passenger Tricycle (Keke Napep)" by Flashtech Studio (https://sketchfab.com/Flashtech).
+  - Both were simplified, with colours baked in:
+    - Honda: 1,447 triangles (686 on Low).
+    - Keke: 4,039 triangles (1,926 on Low).
+- **The player's motorbike (both cities) is now the Honda.**
+  - The player's character sits on it: hips on the seat, feet on the pegs, hands on the bars.
+  - The pose is worked out live from the character's skeleton.
+- **Okadas and kekes in Eko traffic use the new models, with riders.**
+  - Okadas carry a rider, and some carry a passenger.
+  - Kekes carry a driver, and some carry two passengers in the back.
+  - The riders are game characters posed on the seats and baked into simple meshes, about 500 triangles each (260 on Low).
+  - Each kind is still one draw call.
+- **Unchanged:** the small parked kekes and okadas in street scenes still use the old box models. They are static scenery, and this keeps the budget.
+
+### Files
+- `src/p18_rides.js`: model loading, seat poses, rider posing and baking, and the player's motorbike.
+- `src/rideassets.html`: the converted models and baked riders (122 KB).
+- `src/eko/e4_transport.js`: `trKeke` and `trOkada` use the models; keke length is 2.6 m and width 1.25 m.
+- `src/sys/s3_people.js`: crossing behaviour.
+- `src/sys/s1_vehicles.js`: `ghost` bodies, which drivers see but the collision pass ignores.
+- `tools/rides/`: how to rebuild the models (see its README).
+
+### Status
+| Feature | Status |
+|---|---|
+| Pedestrians wait for a gap | **Tested** (scripted, 120 s, 14 pedestrians, 3 runs: 0–4 close passes, never closer than 0.29 m, 19–22 crossings, 1–3 gave up) |
+| Honda as the player's motorbike, with the rider posed | **Tested** (screenshots in Port Lumen) |
+| Okadas and kekes with riders, High and Low quality | **Tested** (screenshots in Mushin) |
+| Eko Low budget | **Tested:** worst 146 draw calls and 283k triangles (budget 150 / 350k) |
+| Rider pose while leaning into turns, on real phones | **Not tested** |
+
+### Rollback
+- To go back to the old boxes for the bike, okadas and kekes, remove `read('rideassets.html')` from both pages in `build.py` and rebuild. The code falls back by itself when the models are missing.
+- To undo it all in git: `git checkout 8539e10 -- . && git rm -rq --cached src/p18_rides.js src/rideassets.html tools/rides && rm -rf src/p18_rides.js src/rideassets.html tools/rides`, then `python3 build.py`.
+- No save data was added.

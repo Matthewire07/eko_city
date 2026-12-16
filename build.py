@@ -14,7 +14,7 @@ read = lambda f: open(d + f).read()
 
 p1 = read('p1.html'); head = p1.rstrip()[:-len('<script>')]
 SYS = ['sys/s1_vehicles.js', 'sys/s2_police.js', 'sys/s3_people.js']
-ENGINE = ['p2.js','p3.js','p4.js','p5.js','p6a.js','p7.js','p8.js','p9.js','p10.js','p11.js','p12.js','p13.js','p14.js','p15.js','p16.js','p17.js','travel.js']
+ENGINE = ['p2.js','p3.js','p4.js','p5.js','p6a.js','p7.js','p8.js','p9.js','p10.js','p11.js','p12.js','p13.js','p14.js','p15.js','p16.js','p17.js','p18_rides.js','travel.js']
 
 def write(name, s, check):
     open(os.path.join(root, name), 'w').write(s)
@@ -22,7 +22,7 @@ def write(name, s, check):
     open(os.path.join(root, check), 'w').write(m[0])
 
 # ---- Port Lumen ----
-pl = ''.join([head, read('assets.html'), read('carassets.html'), '<script>\n'] + [read(f) for f in ENGINE] + [read(f) for f in SYS] + [read('p6b.js')])
+pl = ''.join([head, read('assets.html'), read('carassets.html'), read('rideassets.html'), '<script>\n'] + [read(f) for f in ENGINE] + [read(f) for f in SYS] + [read('p6b.js')])
 write('port-lumen.html', pl, 'check.js')
 
 # ---- Eko City ----
@@ -35,6 +35,6 @@ eh = sub(eh, '<h1>Port Lumen</h1><p id="loadTxt">Building the city…</p>', '<h1
 # Eko City's map is far larger than Port Lumen's: widen the layout limits the shared code clamps to
 p2 = sub(read('p2.js'), 'const L=(N+0.5)*P+ROAD/2;', 'const L=1250;')
 p2 = sub(p2, 'const SHORE=L+46;', 'const SHORE=1e5;')
-eko = ''.join([eh, read('assets.html'), read('carassets.html'), '<script>\n', p2] + [read(f) for f in ENGINE[1:]] + [read('eko/' + f) for f in ['e1_world.js', 'e2_build.js', 'e2b_look.js', 'e2c_streets.js', 'e4_transport.js']] + [read(f) for f in SYS] + [read('eko/e3_boot.js')])
+eko = ''.join([eh, read('assets.html'), read('carassets.html'), read('rideassets.html'), '<script>\n', p2] + [read(f) for f in ENGINE[1:]] + [read('eko/' + f) for f in ['e1_world.js', 'e2_build.js', 'e2b_look.js', 'e2c_streets.js', 'e4_transport.js']] + [read(f) for f in SYS] + [read('eko/e3_boot.js')])
 write('eko-city.html', eko, 'check-eko.js')
 print('built port-lumen.html (%d KB) and eko-city.html (%d KB)' % (len(pl.encode()) // 1024, len(eko.encode()) // 1024))

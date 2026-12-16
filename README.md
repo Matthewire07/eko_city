@@ -38,6 +38,11 @@ Vibe: a fictional coastal city at sunset, with neon Art Deco hotels, palms, a sy
 - **Traffic:** about 30 AI cars, taxis, vans and buses (15 in phone Lite mode) on the road grid. They turn at intersections and obey working traffic lights. Parked cars line the curbs.
 - **Pedestrians:** real animated characters, recycled around the player (30 on desktop, 11 on phones). They walk sidewalks, talk in speech bubbles, react to honks and bumps, fight back or flee when attacked, and carry umbrellas in rain.
 
+### Motorbike, okada and keke models (CC-BY-4.0, supplied by the user)
+- "Honda CB 750 F Super Sport 1970" by Alex.Ka. (https://sketchfab.com/Alex.Ka.). This is the player's motorbike in both cities and the Eko okadas.
+- "3D Model – Passenger Tricycle (Keke Napep)" by Flashtech Studio (https://sketchfab.com/Flashtech). These are the Eko kekes.
+- Both are simplified and recoloured (see `tools/rides/`). Riders and passengers are the game's own characters, posed on the seats.
+
 ### Characters (from the user's uploaded Quaternius "Ultimate Modular Men/Women" packs, CC0)
 - **All 21 models are embedded:** 11 men (Adventurer, Spacesuit, Beach, Suit, Casual_2, Farmer, Casual_Hoodie, King, Punk, Swat, Worker) and 10 women (Adventurer, Casual, Formal, Medieval, Punk, SciFi, Soldier, Suit, Witch, Worker).
 - **Animations kept:** Idle, Walk, Run, Wave, Interact, HitRecieve, Punch_Right, Punch_Left, Kick_Right, Sword_Slash, Gun_Shoot, Idle_Gun_Pointing, Death, Roll. All men share the men's Punk animation set; all women share the women's Punk set.

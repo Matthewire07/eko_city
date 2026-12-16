@@ -88,8 +88,10 @@ function trDanfo(B){ const Y='#f0b415';
   trPerson(B,-1.12,0.55,0.6,-HP,'#7a2e2e');                          // the conductor hanging at the door
   put('lam','box','#5a4a3a',0,2.5,-0.3,1.6,0.18,2.4,0,0,0,B); put('lam','box','#2d5a8a',0.3,2.72,-0.6,0.9,0.28,1.1,0,0,0,B);   // load on the roof rack
   plWheels(B,0,0,0,4.7,1.7,0.36); }
-function trKeke(B,c,pax){ plKeke(B,0,0,0,c); trPerson(B,0,0.55,0.55,0,'#2e5e8a'); if(pax) trPerson(B,0.3,0.5,-0.55,0,'#b8563a'); }
-function trOkada(B,c,pax){ plOkada(B,0,0,0,c); trPerson(B,0,0.75,0.05,0,'#d9a21b','#c0392b'); if(pax) trPerson(B,0,0.78,-0.45,0,'#3f6b4f'); }
+// kekes and okadas use the supplied keke and Honda models with baked riders (p18_rides.js) when they loaded; the box versions otherwise
+function trRide(B,model,riders,c){ if(typeof ridePut!=='function') return false; const lod=TR_SMALL?'lo':'hi'; if(!rideGeo(model,lod,c)||!rideGeo(riders,lod)) return false; ridePut(B,model,lod,c,0,0,0,0); ridePut(B,riders,lod,null,0,0,0,0); return true; }
+function trKeke(B,c,pax){ if(trRide(B,'keke',pax?'r_keke2':'r_keke',c)) return; plKeke(B,0,0,0,c); trPerson(B,0,0.55,0.55,0,'#2e5e8a'); if(pax) trPerson(B,0.3,0.5,-0.55,0,'#b8563a'); }
+function trOkada(B,c,pax){ if(trRide(B,'honda',pax?'r_okada2':'r_okada',c)) return; plOkada(B,0,0,0,c); trPerson(B,0,0.75,0.05,0,'#d9a21b','#c0392b'); if(pax) trPerson(B,0,0.78,-0.45,0,'#3f6b4f'); }
 function trTruck(B,tank){
   put('lam','box','#ffffff',0,1.6,2.9,2.4,2.0,1.9,0,0,0,B); put('lam','box','#2a3036',0,2.05,3.86,2.2,0.8,0.05,0,0,0,B); put('lam','box','#2b2b2b',0,0.75,0,1.4,0.35,7.6,0,0,0,B);
   if(tank){ put('lam','cyl','#e6e6e2',0,2.05,-1.0,2.2,5.6,2.2,0,HP,0,B); put('lam','box','#c0392b',0,2.05,-1.0,2.24,0.3,5.0,0,0,0,B); }
@@ -107,10 +109,10 @@ const TRK={   // kind -> look and behaviour. veh: the game vehicle type you get 
   brt:   {geo:()=>vparts(VEH.bus,'#1f56b8',true,true),mat:'phong',len:11,wid:2.5,v:[11,13]},
   truck: {geo:()=>trBake(B=>trTruck(B,false)),len:8.2,wid:2.5,cols:['#b03a2e','#2b4f8a','#3d6b4f','#c9a227','#e8e8e8','#7a3b2e','#2f7d7a'],v:[8,12]},
   tanker:{geo:()=>trBake(B=>trTruck(B,true)),len:8.2,wid:2.5,cols:['#f2f0ea','#d9a13b','#2b4f8a'],v:[8,11]},
-  keke:  {geo:()=>trBake(B=>trKeke(B,'#f2c418',false)),len:2.3,wid:1.35,v:[7,10]},
-  keke2: {geo:()=>trBake(B=>trKeke(B,'#e8bd1c',true)),len:2.3,wid:1.35,v:[7,10]},
-  okada: {geo:()=>trBake(B=>trOkada(B,'#b03a2e',false)),len:2.0,wid:0.8,v:[9,14]},
-  okada2:{geo:()=>trBake(B=>trOkada(B,'#1f1f1f',true)),len:2.0,wid:0.8,v:[9,13]},
+  keke:  {geo:()=>trBake(B=>trKeke(B,'#f2c418',false)),len:2.6,wid:1.25,v:[7,10]},
+  keke2: {geo:()=>trBake(B=>trKeke(B,'#e8bd1c',true)),len:2.6,wid:1.25,v:[7,10]},
+  okada: {geo:()=>trBake(B=>trOkada(B,'#b03a2e',false)),len:2.1,wid:0.8,v:[9,14]},
+  okada2:{geo:()=>trBake(B=>trOkada(B,'#1f1f1f',true)),len:2.1,wid:0.8,v:[9,13]},
 };
 const TR_SLOW={truck:1,tanker:1,keke:1,keke2:1,danfo:1,brt:1};
 // which kinds may use a road
@@ -146,7 +148,7 @@ function trMeshes(){ TRF.cap=(TR_SMALL?22:40)+14;
     if(!K.len){ const d=VEH[K.veh]; K.len=d.len; K.wid=d.wid; } } }
 // switching quality swaps the traffic's bodies (models or simple boxes) and shadows
 { const _sq=setQuality; setQuality=function(q){ _sq(q); const small=LITE||quality==='low'; if(small===TR_SMALL||!TRF.cap) return; TR_SMALL=small;
-    for(const k of ['car','suv','taxi','van','pickup']){ const m=TRF.mesh[k]; if(!m) continue; m.geometry=TRK[k].geo(); }
+    for(const k of ['car','suv','taxi','van','pickup','keke','keke2','okada','okada2']){ const m=TRF.mesh[k]; if(!m) continue; m.geometry=TRK[k].geo(); }
     for(const k in TRF.mesh) if(k[0]!=='_') TRF.mesh[k].castShadow=!small; }; }
 function trNewVeh(kind){ const K=TRK[kind], def=K.veh?VEH[K.veh]:{len:K.len,wid:K.wid};
   const color=K.cols?pick(K.cols):'#ffffff', len=K.len, wid=K.wid;

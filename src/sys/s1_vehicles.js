@@ -49,7 +49,7 @@ function vdStep(b,acmd,st,dt){ const d=b.hd; st=clamp(st===st?st:0,-1,1); if(!(a
 // ---------- the bodies every collision and every driver's eyes work from (rebuilt each frame) ----------
 const VB=[], VB_HOOKS=[], VB_HIT_HOOKS=[];
 const _vbPool=[]; let _vbN=0;
-function vbE(){ let o=_vbPool[_vbN]; if(!o){ o={}; _vbPool[_vbN]=o; } _vbN++; o.ped=false; o.legit=false; o.moving=false; o.y=0; o.kind=''; o.circ=null; o.dirty=false; o.spin=0; o.post=null; return o; }
+function vbE(){ let o=_vbPool[_vbN]; if(!o){ o={}; _vbPool[_vbN]=o; } _vbN++; o.ped=false; o.ghost=false; o.legit=false; o.moving=false; o.y=0; o.kind=''; o.circ=null; o.dirty=false; o.spin=0; o.post=null; return o; }
 const CIRC1=[0];
 function vbBuild(){ VB.length=0; _vbN=0;
   for(const ai of AIS){ if(ai.hidden) continue; const o=vbE(); o.ref=ai; o.kind='ai'; o.x=ai.vis.x; o.z=ai.vis.z; o.y=ai.y||0; o.h=ai.vh; o.len=ai.len; o.wid=ai.wid; o.circ=ai.circ;
@@ -163,7 +163,7 @@ function vbWorld(ai,dt){ const fx=Math.sin(ai.vh), fz=Math.cos(ai.vh), r=ai.wid*
 
 // ---------- collisions between bodies: impulses shared by mass, a spin from off-centre hits ----------
 function vbSolve(){ const n=VB.length; let pairs=0;
-  for(let i=0;i<n;i++){ const A=VB[i]; for(let j=i+1;j<n;j++){ const B=VB[j]; if(A.im===0&&B.im===0) continue; if(A.ped&&B.ped) continue;
+  for(let i=0;i<n;i++){ const A=VB[i]; for(let j=i+1;j<n;j++){ const B=VB[j]; if(A.im===0&&B.im===0) continue; if(A.ped&&B.ped) continue; if(A.ghost||B.ghost) continue;
       const ddx=A.x-B.x, ddz=A.z-B.z; if(ddx>15||ddx<-15||ddz>15||ddz<-15||Math.abs(A.y-B.y)>1.6) continue; pairs++;
       const sa=Math.sin(A.h), ca=Math.cos(A.h), sb=Math.sin(B.h), cb=Math.cos(B.h), ra=A.ped?0.4:A.wid*0.56, rb=B.ped?0.4:B.wid*0.56, rr=ra+rb;
       let best=0, nx=0, nz=0, pax=0, paz=0;

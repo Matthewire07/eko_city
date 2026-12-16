@@ -125,7 +125,7 @@ function lgRoofType(b,i){ if(b.h>22) return 'flat';
   if(b.st==='workshop'||b.st==='market'||b.st==='port') return 'gable';
   if(b.st==='oldres') return lgHash(i,1)<0.45?'hip':'flat';
   return 'flat'; }
-function lgBuilding(b,i,B){
+function lgBuilding(b,i0,B){ const i=b.hid!=null?b.hid:i0; if(b.pilot) return lgPilotBuilding(b,i,B);
   fbox(b.mat,b.x,0,b.z,b.w,b.h,b.d,lgTile(b.mat),lgTile(b.mat),b.c,0,(i%8)/8,B);
   const rt=lgRoofType(b,i), H=b.h;
   if(rt==='flat'){
@@ -156,6 +156,9 @@ function lgAddF(o){ const k=chunkKey(o.x,o.z); let l=FCH.get(k); if(!l){ l=[]; F
 const LG_BG=new Map(); function lgIndexBuildings(){ EB.forEach((b,i)=>{ for(let x=Math.floor((b.x-b.w/2)/20);x<=Math.floor((b.x+b.w/2)/20);x++) for(let z=Math.floor((b.z-b.d/2)/20);z<=Math.floor((b.z+b.d/2)/20);z++){ const k=x+','+z; let l=LG_BG.get(k); if(!l){ l=[]; LG_BG.set(k,l); } l.push(i); } }); }
 function lgBHit(x0,z0,x1,z1){ for(let x=Math.floor(x0/20);x<=Math.floor(x1/20);x++) for(let z=Math.floor(z0/20);z<=Math.floor(z1/20);z++){ const l=LG_BG.get(x+','+z); if(l) for(const i of l){ const b=EB[i]; if(x1>b.x-b.w/2&&x0<b.x+b.w/2&&z1>b.z-b.d/2&&z0<b.z+b.d/2) return true; } } return false; }
 function lgFree(x,z,r){ return !isWater(x,z)&&!nearBridge(x,z,3)&&!roadHit(x-r,z-r,x+r,z+r,0.1)&&!lgBHit(x-r,z-r,x+r,z+r)&&!inLandmark(x-r,z-r,x+r,z+r); }
+// inside the pilot, check against the buildings the old rules would have placed there, so the random sequence (and the rest of the city) stays the same
+function lgFreeP(x,z,r){ if(!inPilot(x,z)) return lgFree(x,z,r); if(isWater(x,z)||nearBridge(x,z,3)||roadHit(x-r,z-r,x+r,z+r,0.1)||inLandmark(x-r,z-r,x+r,z+r)) return false;
+  return !PILOT_GHOST.some(b=>x+r>b.x-b.w/2&&x-r<b.x+b.w/2&&z+r>b.z-b.d/2&&z-r<b.z+b.d/2); }
 const LG_GUTTER=new Set(['dense','workshop','market','oldmarket','interchange','oldres']);
 const LG_KIOSK=new Set(['dense','workshop','market','oldmarket','interchange','oldres','campus']);
 function lgFurniture(){ lgIndexBuildings();
@@ -164,8 +167,8 @@ function lgFurniture(){ lgIndexBuildings();
     const at=(t,off)=>r.horiz?[a0+t,c+off]:[c+off,a0+t];
     // electric poles with wires along one side of local and arterial roads
     if((r.cls==='loc'||r.cls==='art')&&st&&st!=='towers'&&st!=='airport'){ let prev=null; const side=r.cls==='art'?-1:1;
-      for(let t=6;t<len-4;t+=29){ const [x,z]=at(t,side*(half+(r.cls==='art'?1.4:0.9))); if(!lgFree(x,z,0.35)){ prev=null; continue; }
-        lgAddF({t:'pole',x,z,horiz:r.horiz,tr:ekoRng()<0.08}); blockerC(x,z,0.4,0.4,9);
+      for(let t=6;t<len-4;t+=29){ const [x,z]=at(t,side*(half+(r.cls==='art'?1.4:0.9))); if(!lgFreeP(x,z,0.35)){ prev=null; continue; }
+        const tr=ekoRng()<0.08; if(inPilot(x,z)){ prev=null; continue; } lgAddF({t:'pole',x,z,horiz:r.horiz,tr}); blockerC(x,z,0.4,0.4,9);
         if(prev) lgAddF({t:'wire',x:prev[0],z:prev[1],bx:x,bz:z,horiz:r.horiz}); prev=[x,z]; } }
     // street lights on expressways (both sides) and arterial roads (the other side from the poles)
     if(r.cls==='exp'||r.cls==='art') for(const side of r.cls==='exp'?[-1,1]:[1]) for(let t=10;t<len-6;t+=38){ const [x,z]=at(t,side*(half+1.0)); if(!lgFree(x,z,0.3)) continue;
@@ -186,7 +189,7 @@ function lgFurniture(){ lgIndexBuildings();
   // kiosks with umbrellas at street corners
   for(const d of DISTRICTS){ if(!d.xs||!LG_KIOSK.has(d.style)) continue;
     for(let i=1;i<d.xs.length-1;i++) for(let j=1;j<d.zs.length-1;j++){ if(ekoRng()>0.32) continue; const sx=ePick([-1,1]), sz=ePick([-1,1]), o=d.rw/2+2.3, x=d.xs[i]+sx*o, z=d.zs[j]+sz*o;
-      if(!lgFree(x,z,1.6)) continue; lgAddF({t:'kiosk',x,z,c:ePick(['#f2c14e','#2e86c1','#27ae60','#c0392b','#ecf0f1','#8e44ad','#e67e22']),u:ePick([['#c0392b','#f4f1ea'],['#2e86c1','#f2c14e'],['#27ae60','#f4f1ea'],['#e67e22','#2c3e50']]),sx,sz});
+      if(!lgFreeP(x,z,1.6)) continue; const kc=ePick(['#f2c14e','#2e86c1','#27ae60','#c0392b','#ecf0f1','#8e44ad','#e67e22']), ku=ePick([['#c0392b','#f4f1ea'],['#2e86c1','#f2c14e'],['#27ae60','#f4f1ea'],['#e67e22','#2c3e50']]); if(inPilot(x,z)) continue; lgAddF({t:'kiosk',x,z,c:kc,u:ku,sx,sz});
       blockerC(x,z,2.4,2.2,2.6); } }
   // furniture in places with no buildings still needs a chunk
   for(const k of FCH.keys()) if(!ECH.has(k)){ const [ci,cj]=k.split(',').map(Number); ECH.set(k,{k,cx:ci*ECH_SIZE-1400+ECH_SIZE/2,cz:cj*ECH_SIZE-1100+ECH_SIZE/2,i0:0,i1:-1,g:null}); }
@@ -194,6 +197,7 @@ function lgFurniture(){ lgIndexBuildings();
 const LG_ADGEO=LG_ADS.map((_,k)=>lgAtlasPlane(k,LG_ADS.length));
 function lgChunkExtras(ch,B,grp){ const l=FCH.get(ch.k); if(!l) return; const wires=[];
   for(const f of l){ const {x,z}=f;
+    if(f.t==='fn'){ f.fn(B,wires); continue; }
     if(f.t==='pole'){ put('lam','cyl6','#9d9a92',x,4.5,z,0.28,9,0.28,0,0,0,B); put('lam','box','#6d6a63',x,8.4,z,f.horiz?0.14:1.6,0.14,f.horiz?1.6:0.14,0,0,0,B);
       if(f.tr) put('lam','cyl6','#7b7f84',x+(f.horiz?0:0.5),7.2,z+(f.horiz?0.5:0),0.7,1.0,0.7,0,0,0,B); }
     else if(f.t==='wire'){ for(const o of [-0.65,0.65]){ const ox=f.horiz?0:o, oz=f.horiz?o:0; let px=x+ox, pz=z+oz, py=8.5;

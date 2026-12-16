@@ -13,6 +13,10 @@ const ECH_SIZE=200, ECH_LOAD=330, ECH_DROP=460, ECH_LOAD_LOW=230, ECH_DROP_LOW=3
 const ekoLm=c=>new T.MeshLambertMaterial({color:c});
 // a flat horizontal quad (2 triangles), for paint and other things seen only from above
 function flat(col,x,y,z,sx,sz,batch=SB){ put('lam','plane',col,x,y,z,sx,sz,1,0,-HP,0,batch); }
+// pilot street block (Phase 3 visual authenticity): new street rules apply only inside this rectangle until reviewed. ?pilot=0 turns it off for comparison
+const PILOT={x0:-414,x1:-268,z0:-709,z1:-605}, PILOT_ON=!/[?&]pilot=0/.test(location.search);
+const PILOT_GHOST=[]; let EB_SEQ=0;   // buildings the old rules would have placed in the pilot (furniture planning still checks against them, so its random numbers don't change)
+function inPilot(x,z){ return PILOT_ON&&x>=PILOT.x0&&x<=PILOT.x1&&z>=PILOT.z0&&z<=PILOT.z1; }
 function chunkKey(x,z){ return Math.floor((x+1400)/ECH_SIZE)+','+Math.floor((z+1100)/ECH_SIZE); }
 
 // ---------- ground and water ----------
@@ -59,7 +63,7 @@ function ekoRoads(){
     const len=r.horiz?w:d;
     if(r.cls==='exp'){ for(const s of [-0.35,0.35]){ if(r.horiz) flat('#e8c547',cx,0.011,cz+s,len,0.25); else flat('#e8c547',cx+s,0.011,cz,0.25,len); }
       for(const s of [-1,1]) for(let t=-len/2+3;t<len/2-3;t+=9){ if(r.horiz) flat('#e9e7df',cx+t,0.011,cz+s*r.w/4,4,0.2); else flat('#e9e7df',cx+s*r.w/4,0.011,cz+t,0.2,4); } }
-    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.horiz) flat('#d9d6cc',cx+t,0.011,cz,3,0.18); else flat('#d9d6cc',cx,0.011,cz+t,0.18,3); }
+    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.horiz?inPilot(cx+t,cz):inPilot(cx,cz+t)) continue; if(r.horiz) flat('#d9d6cc',cx+t,0.011,cz,3,0.18); else flat('#d9d6cc',cx,0.011,cz+t,0.18,3); }
   }
 }
 
@@ -159,7 +163,8 @@ for(const k in STYLE) STYLE[k].id=k;
 function addBuilding(st,x,z,w,d,h,matOverride){ if(isWater(x-w/2,z-d/2)||isWater(x+w/2,z+d/2)||isWater(x-w/2,z+d/2)||isWater(x+w/2,z-d/2)) return false;
   if(roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1.5)||inLandmark(x-w/2,z-d/2,x+w/2,z+d/2)) return false;
   for(const [px,pz] of [[x,z],[x-w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2],[x+w/2,z-d/2]]) if(nearBridge(px,pz,6)) return false;
-  const i=EB.length; EB.push({x,z,w,d,h,mat:matOverride||ePick(st.mats),c:ePick(st.cols),st:st.id,tank:ekoRng()<(st.tank||0),k:chunkKey(x,z)});
+  const mat=matOverride||ePick(st.mats), c=ePick(st.cols), tank=ekoRng()<(st.tank||0), seq=EB_SEQ++; if(inPilot(x,z)){ PILOT_GHOST.push({x,z,w,d,seq,k:chunkKey(x,z)}); return true; }
+  const i=EB.length; EB.push({x,z,w,d,h,mat,c,st:st.id,tank,k:chunkKey(x,z),seq});
   addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,h); return true; }
 // fill one block (between streets) according to the district style
 function fillBlock(d,st,x0,z0,x1,z1){ const W=x1-x0, D=z1-z0; if(W<8||D<8) return;
@@ -196,11 +201,11 @@ function ekoPlan(){
   // port (no street grid): rows of warehouses and container yards
   { const d=DIST_BY_ID.apapa, st=STYLE.port; for(let x=d.x0+20;x<d.x1-60;x+=110) fillBlock(d,st,x,d.z0+20,x+90,d.z1-30); }
   // compound walls, lawns, containers and building sites (static)
-  for(const [x0,z0,x1,z1,h] of WALLS){ if(roadHit(x0,z0,x1,z1,0.2)||isWater((x0+x1)/2,(z0+z1)/2)) continue; box('lam','#e7e1d3',(x0+x1)/2,0,(z0+z1)/2,Math.max(0.4,x1-x0),h,Math.max(0.4,z1-z0)); addBlocker(x0,z0,x1,z1,h); }
+  for(const [x0,z0,x1,z1,h] of WALLS){ if(inPilot((x0+x1)/2,(z0+z1)/2)||roadHit(x0,z0,x1,z1,0.2)||isWater((x0+x1)/2,(z0+z1)/2)) continue; box('lam','#e7e1d3',(x0+x1)/2,0,(z0+z1)/2,Math.max(0.4,x1-x0),h,Math.max(0.4,z1-z0)); addBlocker(x0,z0,x1,z1,h); }
   for(const [x0,z0,x1,z1] of LAWNS) put('lam','box','#6f9a4f',(x0+x1)/2,-0.05,(z0+z1)/2,x1-x0,0.02,z1-z0);
   const CC=['#c0392b','#2e86c1','#27ae60','#d68910','#7d3c98','#566573','#a04000'];
   for(const [x,z,two] of CONTAINERS){ if(roadHit(x-7,z-2,x+7,z+2,1)||isWater(x,z)) continue; const c=ePick(CC); put('corr','box',c,x,1.3,z,12,2.6,2.5); if(two) put('corr','box',ePick(CC),x,3.9,z,12,2.6,2.5); addBlocker(x-6,z-1.25,x+6,z+1.25,two?5.2:2.6); }
-  for(const [x,z,w,d] of CONSTRUCTION){ if(roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1)) continue; const fl=eI(2,4); for(let f=0;f<=fl;f++) put('lam','box','#a9a59c',x,f*3.2,z,w,0.3,d);
+  for(const [x,z,w,d] of CONSTRUCTION){ if(inPilot(x,z)||roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1)) continue; const fl=eI(2,4); for(let f=0;f<=fl;f++) put('lam','box','#a9a59c',x,f*3.2,z,w,0.3,d);
     for(const sx of [-1,0,1]) for(const sz of [-1,1]) put('lam','box','#a9a59c',x+sx*(w/2-0.3),fl*1.6,z+sz*(d/2-0.3),0.4,fl*3.2,0.4);
     put('lam','box','#c7a64a',x,0,z+d/2+1,w,2.2,0.15); addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,fl*3.2); }
   ekoShell();
@@ -231,7 +236,10 @@ function buildChunk(ch,budget=Infinity){ if(!ch.job) ch.job={B:new Batcher(0),gr
   if(!j.extras){ lgChunkExtras(ch,j.B,j.grp); j.extras=true; if(performance.now()-t0>budget) return false; }   // street furniture and wires
   // merge one material at a time (same as Batcher.build, spread over frames)
   if(!j.bins) j.bins=[...j.B.map.values()];
-  while(j.bins.length){ const tm=performance.now(), b=j.bins.pop(), mesh=new T.Mesh(ekoMerge(b.items,b.count),M[b.mat]), ns=NOSHADOW(b.mat);
+  while(j.bins.length){ const tm=performance.now(), b=j.bins.pop();
+    // a very full material is merged in parts, so no single frame does all of it
+    if(b.count>16000&&b.items.length>1){ const h=b.items.length>>1, cnt=l=>l.reduce((n,q)=>n+q.src.attributes.position.count,0), A=b.items.slice(0,h), C=b.items.slice(h); j.bins.push({mat:b.mat,items:A,count:cnt(A)},{mat:b.mat,items:C,count:cnt(C)}); continue; }
+    const mesh=new T.Mesh(ekoMerge(b.items,b.count),M[b.mat]), ns=NOSHADOW(b.mat);
     mesh.castShadow=!ns; mesh.receiveShadow=!ns; mesh.matrixAutoUpdate=false; mesh.updateMatrix(); j.grp.add(mesh); ESTREAM.mergeMs=Math.max(ESTREAM.mergeMs||0,performance.now()-tm);
     if(j.bins.length&&performance.now()-t0>budget) return false; }
   scene.add(j.grp); ch.g=j.grp; ch.job=null;

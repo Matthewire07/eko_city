@@ -99,3 +99,37 @@ Decisions taken (developer said "go with your suggestions"): the game stays **Po
 
 ### Rollback
 - Code: `git checkout 3cddff6 -- . && git clean -fd src/eko` then `python3 build.py`. Phase 3 adds no new save data.
+
+## Phase 3b — Visual authenticity pilot (2026-12-16)
+The audit and plan are in `docs/EKO_CITY_VISUAL_AUDIT.md`. One street block in Mushin Lanes, around the crossroads at about (-319, -654), was rebuilt with Lagos street rules. **The rest of the city is unchanged until the developer approves.** Open `eko-city.html?pilot=0` to see the old block.
+
+### Files
+- `src/eko/e2c_pilot.js` (new): the pilot's plots, buildings, walls, poles and wires, trees, vehicles, stalls, road dust and haze.
+- `src/eko/e2_build.js`:
+  - the `PILOT` rectangle and `?pilot=0`;
+  - old rules still draw the same random numbers inside the pilot but place nothing there;
+  - no road markings in the pilot;
+  - a very full material is merged in parts across frames, which also helps every chunk.
+- `src/eko/e2b_look.js`:
+  - per-building variety is keyed to a stable id;
+  - furniture planning inside the pilot checks against the old buildings, so the random sequence is unchanged;
+  - chunk extras can be drawing functions.
+- `src/eko/e3_boot.js`: test hooks `pilot`, `matCheck`, `outside`, `outsideList`, `dist`.
+- `build.py`: adds `e2c_pilot.js`.
+
+### Status
+| Check | Result |
+|---|---|
+| Pilot loads, no errors, every per-frame update runs | **Tested** (`probe` empty, no page errors) |
+| Materials and textures | **Tested:** 178 meshes, none without a material or with a missing texture image |
+| Roads through the pilot | **Tested:** 8 drives along all 6 streets that touch the block, each end to end |
+| Collisions | **Tested:** walking at 5 pilot buildings and driving at 2 stops outside; a car stops at the danfo |
+| Rest of the city unchanged | **Tested:** 4,232 buildings outside the block have the same fingerprint with the pilot on and off; furniture is identical except 2 wire spans that now join the new poles |
+| Performance (Low quality) | **Tested:** +7 draw calls and +6–10k triangles at the pilot (97 calls / 187k triangles vs 90 / 177k); worst chunk-building frame about 4–5 ms after splitting big merges (it was 18 ms before that fix) |
+| Travel and Port Lumen | **Tested:** 3 round trips, cash both ways, Port Lumen save untouched; `port-lumen.html` byte-identical (sha256 eca5be1c…) |
+| Real phones, Safari | **Not tested** |
+| City-wide rollout | **Not started**: waiting for the developer's review |
+
+### Rollback
+`git checkout 2c5570c -- . && git rm -q --cached src/eko/e2c_pilot.js; rm -f src/eko/e2c_pilot.js docs/EKO_CITY_VISUAL_AUDIT.md`, then `python3 build.py`. The pilot adds no save data.
+

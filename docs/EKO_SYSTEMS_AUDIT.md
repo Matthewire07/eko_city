@@ -193,3 +193,65 @@ Eko regression (`smoke4`): danfo ride with "Owa o!", BRT-lane fine −$25, okada
 - Eko's junction holds are still the Phase 4 locks, with no proper left-turn gap acceptance.
 
 **Rollback:** `git checkout 897c8cb -- build.py src/` restores Phase 4, which has no shared systems.
+
+## 10. Stage 3 result: police (done)
+
+All of this is in `src/sys/s2_police.js`, included by both builds after `s1_vehicles.js`.
+
+**What changed**
+- **Real cars, no collision cheating.**
+  - Police cars are bodies on the same integrator (`vdStep`) and the same collision pass as traffic. They use coupe handling; at 4 stars and above, a faster sports-car tune.
+  - They no longer move by setting their position directly, slide along buildings or pass through traffic.
+  - They brake for what's ahead, overtake on whichever side is clear, back up and replan when stuck, and slow down at junctions (to about 3–6 m/s if something is crossing).
+  - Crashes shake them; enough damage puts the car out of action.
+  - Traffic ahead of a siren pulls over (the shared driver's `pullT`).
+- **Navigation.** A* over each world's road network: Port Lumen's block grid, Eko's road graph. They drive in the right-hand lane, with corner speeds from the bend angle. Only when a car-wide clear line exists do they drive straight at you.
+- **Perception.**
+  - They know where you are only when an officer can see you.
+  - Sight range is 140 m by day, 84 m at night, about 60 m at night in rain and 70 m in fog.
+  - Sight needs a clear line past buildings. Each car looks mostly ahead, and anything within 10 m is noticed.
+  - One car seeing you puts your position on the radio for everyone.
+  - Crimes and ramming a police car also report your position. `polReport(x,z)` is ready for witnesses in stage 4.
+- **Roles.**
+  - With contact: car 1 chases, car 2 cuts ahead to where you're heading, car 3 flanks on a different route.
+  - Contact just lost: hot pursuit toward where you were heading, for 5 s plus 1 s per star.
+  - After that, a search. First the last known position, then a widening search around it.
+- **Getting away.** Stay out of sight for 10 + 5×stars seconds after they have checked where you were last seen, or twice that if they never got there.
+  - A search car stranded far from everything hands over to another patrol unit nearer you. The new unit is placed out of sight and the camera's view, and only knows the last known position.
+- **Officers on foot.**
+  - They get out of a police car that has stopped near you (up to 2 per car), instead of appearing 26–40 m around you.
+  - They chase while they can see you, go to the last known position when they can't, and walk back to the car after 15 s without contact.
+  - Eko now has officers on foot too.
+- **Kept:** busting (a stopped police car next to you while you're stopped or on foot, or officers on foot at 1 star), siren audio, Port Lumen's red-light heat, the minimap icons and the stars.
+  - The stars dim and pulse while the police are searching rather than seeing you.
+- **Safety.** Runs inside `sysGuard`. Forcing 3 errors switches it off and the previous police code takes over in both worlds (tested).
+
+**Tests** (`tpol.js` in headless Chromium, with the player's movement scripted)
+
+| Scenario | Port Lumen | Eko City |
+|---|---|---|
+| Stopped player, 1 star | busted after 20–44 s (3 of 3) | on foot in Mushin: busted by officers on foot after 21–27 s (4 of 4) |
+| Driving away at 14 m/s, 2 stars | 1 busted at 42 s; escapes after 25–48 s | 1 busted at 25 s; escapes after 35–115 s |
+| Fleeing at 30–32 m/s, 2 stars | escapes after 20–29 s | escapes after 20–50 s |
+
+In every scenario:
+- **Buildings:** police cars spent 0 frames inside buildings and officers 0 frames inside walls.
+- **Teleports:** 0 position jumps over 3 m in a frame; replacements happen only out of view.
+- **Errors:** no NaN and no errors.
+- **Cornering:** lateral acceleration p95 is 5–8 m/s², a hard-driven car. Single-frame peaks of 15–20 m/s² come from collisions.
+- **Crashes into traffic:** usually 0–3 light hits per chase. There are occasional heavy crashes (closing speed 12–20 m/s) in Eko's dense traffic.
+- **Cost:** under 0.04 ms a frame for the whole police update.
+
+Other checks:
+- **Real game frames:** spot, chase, direct approach and bust all happen, with no errors in either world.
+- **Traffic:** sirens make it pull over.
+- **Unchanged:** traffic soaks, and the Eko danfo, BRT and okada flows (`smoke4`).
+
+**Known limits**
+- The tests script the player's movement: no steering, and the player can't be shoved off the route. Real chases will feel different. The balance needs hands-on play: how easy escaping feels, and how often police cars crash.
+- Contact in a grid city is naturally patchy, so escape is fairly easy at 1–2 stars.
+- Officers on foot still walk straight at their target with wall push-out, not along paths.
+- The "other patrol units" handover is a design choice (more pressure without omniscience). It places a car near you, though never in sight.
+- Police don't stop for red lights. They slow at junctions instead.
+
+**Rollback:** remove `'sys/s2_police.js'` from `SYS` in `build.py`, and the Phase 4 police come back unchanged.

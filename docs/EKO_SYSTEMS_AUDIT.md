@@ -255,3 +255,103 @@ Other checks:
 - Police don't stop for red lights. They slow at junctions instead.
 
 **Rollback:** remove `'sys/s2_police.js'` from `SYS` in `build.py`, and the Phase 4 police come back unchanged.
+
+## 11. Stage 4 result: people who notice, react, report and calm down (done)
+
+All of this is in `src/sys/s3_people.js`, included by both builds after `s2_police.js`.
+
+**What changed**
+- **One state machine for every pedestrian, in both worlds.**
+  - States: walking (routine), observing, suspicious, frightened, fleeing, confronting, reporting (on the phone), seeking help (running to a police car or officer), recovering, returning to routine, and dodging.
+  - Each state has a priority. A person only switches to something at least as urgent, so they don't flip between contradictory states. Dodging a car beats everything.
+  - Each state has a time limit, and then a fixed next state:
+    - frightened → fleeing
+    - fleeing or observing → reporting or recovering
+    - reporting → recovering → returning → walking
+  - A safety net returns anyone to their routine after 40 s in any reaction. Nobody can get stuck.
+  - Each person has a personality: brave, civic (likely to report) and nervous. People keep a short memory (last 5 events, about 30 s). If you threatened or hit someone, they stay wary of you for about 25 s.
+- **Events instead of dice.** Gunshots, assaults, killings, muggings, carjackings, attempted thefts, car alarms, crashes, driving on the pavement, pointing a gun at someone, and the horn.
+  - Each event carries a radius. Only people who can see it (line of sight past buildings), or hear it for loud events, react.
+  - Before, these were coin flips: 25% heat for shots, 35% for assault, 60% for carjacking, 100% for crashes, 45% for red lights. They are now routed through witnesses.
+  - A witness who saw a crime runs to safety first, then phones it in (4–6 s), or runs to a nearby police car.
+  - Only then does the wanted level rise, with the police told **where it happened**, not where you are now. One incident raises heat once; further calls only refresh the location.
+  - Kill a witness before they call, or get away while they flee, and nothing is reported.
+  - Police who see a crime themselves still react at once.
+  - Port Lumen red lights now count only when a police car or officer sees you run them.
+- **Minor reports at 2+ stars.** Once you're at 2 stars or more, reports of crashes, pavement driving and attempted thefts only tell the police where you are; they don't add a star.
+- **Carjacking: the driver decides.**
+  - Unarmed, against a car that can move, the driver may:
+    - drive off (honk and flee);
+    - reverse away if the road behind is clear;
+    - lock the doors (first try only);
+    - let you take it;
+    - get out and fight.
+  - Repeated tries at the same car within 20 s wear the driver down.
+  - With a gun out, most drivers comply; a few floor it.
+  - Danfo and okada drivers are a little bolder.
+  - A driver who was pulled out shouts ("Ole! Thief!" in Eko), runs or fights, then calls the police and walks away.
+  - A driver who got away may call it in later.
+- **Parked cars, some with alarms.** Port Lumen keeps 3–5 parked civilian cars at the kerb around you. Eko has 3–4 on medium and high, on wide streets only (0 on Low, for the draw-call budget). They are stealable like abandoned cars. About half sound an alarm when you take one; people nearby look round, and some call it in. They are recycled out of sight and not saved.
+- **Eko City pedestrians (new).** Eko had none before.
+  - Counts: 3 on Low, 9 on Medium, 14 on High. They walk the pavements of nearby streets at a lane-and-a-bit from the road edge. They cross at junctions and turn back at stalls, walls or the lagoon.
+  - They spawn 30–110 m away (not in view when close) and recycle beyond 140 m.
+  - They can be shot, robbed and talked to like Port Lumen's.
+  - Their lines are in Lagos voices: "Wetin happen?", "Na gunshot!", "Ah! You wan kill person?!", "Driver, take am easy o!".
+  - The older street chat (bumps, greetings, comebacks, "Slow down!", horn replies) also uses Lagos lines in Eko. Port Lumen keeps its English lines.
+- **Environment.**
+  - People step out of the way of any vehicle on a collision course. They pick the side away from walls, checking 4–5 times a second, only within 70 m.
+  - A car driven at them on the pavement is an event: people shout, others nearby get scared, and some report it.
+  - Crashes draw looks, or scare people very close by.
+  - The horn makes people look round.
+  - Passengers on a danfo or bus shout at the driver when it brakes, swerves or crashes hard.
+- **Safety.** Runs inside `sysGuard`. Forcing 3 errors switches it off (tested in both worlds):
+  - Port Lumen's previous pedestrian code takes over with no NaN.
+  - Eko's new pedestrians are removed, since the older code can't walk Eko's pavements.
+  - The old dice-roll heat comes back.
+
+**Tests** (`tppl.js`, `tfail.js` and `budget.js` in headless Chromium; scripted)
+
+| Check | Port Lumen | Eko City |
+|---|---|---|
+| Gunshot next to people | 10 reacted; reported once ("Gunshots were reported"); everyone back to walking within 25 s | same, 4–8 reacted |
+| Assault | victim fights back (brave) or flees, then phones it in | same |
+| Carjack, unarmed, 40 cars | drive off 10, reverse 8, lock 9, comply 7, confront 6 | drive off 7, reverse 7, lock 8, comply 10, confront 8 |
+| Carjack, gun out, 40 cars | comply 36–38, drive off 2–4 | same |
+| Full carjack flow | victim: fleeing → reporting → recovering → returning, then removed | same |
+| Driving at a pedestrian at 12 m/s | they jumped aside, 0 frames within 1.2 m of the car (it was 5 frames before choosing the side away from walls) | same |
+| Stuck states, NaN | none; longest reactions: fleeing ≤ 7.8 s, confronting ≤ 13 s | none |
+| Cost (people update) | 0.08–0.09 ms a frame (30 people) | 0.02 ms (3, Low) to 0.09 ms (14, High) |
+| Forced errors | switched off, fallback ran, no NaN | switched off, pedestrians removed |
+
+Low budget in Eko City, 8 spots, people on vs off (draw calls / triangles):
+
+| Spot | On | Off |
+|---|---|---|
+| Mushin road | 147 / 270k | 142 / 249k |
+| Ajegunle | 143 / 263k | 139 / 244k |
+| Isale Eko | 92 / 194k | 87 / 177k |
+| VI | 76 / 203k | 71 / 182k |
+| Port | 81 / 186k | 78 / 166k |
+| Stadium | 68 / 176k | 64 / 155k |
+| Ikoyi | 49 / 165k | 47 / 144k |
+| Mushin on foot | 106 / 255k | 103 / 239k |
+
+The worst spot is 147 calls (limit 150) and 270k triangles (limit 350k). That measurement included one parked car, which Eko Low now leaves out.
+
+**Regressions:**
+- **Traffic soaks, 90 s:** Port Lumen 0 hits, 0 stuck. Eko 2 light hits, 0 stuck over 20 s.
+- **Police (`tpol`):** Port Lumen chase lost at 45 s, or busted at 52 s. Eko bust at 32 s.
+- **Live frames (`livep`):** no errors in either world.
+- **Travel:** 3 rounds, the Port Lumen save untouched.
+- **`smoke4`:** danfo ride and BRT/okada fines pass. The BRT/okada blind drive sometimes crashes into traffic, with or without this stage (checked by building without `s3`); it passes on rerun.
+
+**Known limits**
+- The tests script the scenes. How often people report, and how hard carjacking feels, need hands-on play to balance.
+- Pedestrians don't path-find. Fleeing people run away from the danger with wall push-out, and can end up in odd corners before walking back.
+- Eko pedestrians cross at junctions without waiting for traffic. They dodge cars instead.
+- The "retrieve the vehicle later" reaction is not implemented. A carjacked driver walks off after reporting.
+- Passenger reactions are lines only, and only on buses and danfos you ride. There is no passenger in cars you drive.
+- Pedestrians are the same character models as Port Lumen's. Lagos-specific pedestrian models and clothing are not part of this stage.
+- Real phones and Safari: not tested.
+
+**Rollback:** remove `'sys/s3_people.js'` from `SYS` in `build.py`. Port Lumen's previous pedestrians, carjacking and dice-roll heat come back unchanged, and Eko City goes back to having no pedestrians.

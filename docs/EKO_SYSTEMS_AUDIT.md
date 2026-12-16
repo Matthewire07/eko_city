@@ -1,0 +1,195 @@
+# Eko City: systems audit (vehicles, police, NPCs)
+
+Stage 1 of the "Phase 4 systems audit and gameplay realism" brief. Every finding below was traced in the code, not assumed.
+Line references are to the source files in `src/` (Port Lumen's engine) and `src/eko/` (Eko City only).
+
+Eko City is built from Port Lumen's engine plus the Eko files, and Eko replaces engine functions by reassigning them.
+**Scope change (after the audit):** the improvements apply to both worlds, Port Lumen as well as Eko City.
+So the fixes go into shared files that both builds include: `src/sys/s1_vehicles.js`, `s2_police.js`, `s3_people.js`.
+They come after the engine and before `p6b.js` (Port Lumen) or `e3_boot.js` (Eko).
+Each file has a small adapter per world: Port Lumen's grid of streets with lights, and Eko's road graph with junction holds.
+Port Lumen's traffic, police and pedestrians now change on purpose. Its world, missions and save format don't change.
+
+## 1. How the player's car is controlled
+`updatePlayer` (`src/p5.js:68`) is a real, if arcade-tuned, vehicle model:
+- **Forward and sideways speed** (`vF`, `vR`) are tracked separately. The sideways speed is damped by the vehicle's grip (`d.grip`), so fast turns slide.
+- **Acceleration:** `d.acc` per vehicle (coupe 15 m/s²). Braking is 32 m/s², rolling friction 4 m/s², drag 0.16·v, reverse capped at 13 m/s.
+- **Steering:**
+  - The steering input eases in at rate 6/s and back out at 9/s.
+  - Turn rate is `steer × d.turn × clamp(vF/5) × (1 − 0.42·min(1, |vF|/(max+14)))`.
+  - So a parked car can't turn, and turning tightens less at high speed.
+- **Collisions** (`collide`, `p5.js:33`): two circles per car are pushed out of buildings and traffic, and the bounce removes 1.3–1.4× the speed into the obstacle. Only the player moves. The traffic car is treated as an immovable wall.
+- **Vehicle stats:** stored in `VEH` (max, acc, turn, grip) for coupe, sports, pickup, buggy, taxi, van, bus, muscle, bike and off-roader. No mass anywhere.
+
+## 2. How AI traffic is controlled (Eko)
+`trStep` (`src/eko/e4_transport.js:193`), called from `ekoTrafficUpdate`, replaces Port Lumen's `updateAI`. It is a kinematic rail, not a vehicle:
+- **Position:** each vehicle has a cursor `(edge, dir, s)` on the road graph. `s += v·dt`, and the drawn position is pulled toward the lane point (`vis.lerp(cur, 1 − e^(−6dt))`).
+- **Heading:** snapped toward the lane direction (`angLerp`, rate 5/s) whatever the speed. Corners are a smoothed jump between two lane lines, with no turning radius.
+- **Speed:** eases toward a target, `v += (target − v)·min(1, dt·4)` when slowing and `dt·1.2` when speeding up.
+  - From 14 m/s that is **56 m/s² of braking (5.7 g)** at the start of a stop and **17 m/s² of launch**.
+  - So cars stop "unnaturally" and pull away like sports cars.
+- **Following:** the target speed is `(gap − 2.2) × 1.3`, a straight-line check along the current edge. It ignores braking distance, the leader's speed and reaction time, and misses anything around a corner.
+- **Corners:** no slowing for corners at all, except 2.5 m/s for U-turns.
+- **Vehicle classes:** they differ only by top speed (`TRK.v`). A tanker brakes and accelerates exactly like an okada.
+- **Collisions:** none. When the player hits a car it doesn't move, slow down or react. AIs never touch each other; they only queue.
+- **Blocked routes:**
+  - a 7 s junction timeout;
+  - otherwise a vehicle waits forever behind anything stopped (a crashed car, the player's parked car);
+  - out of view, it is recycled after 25 s stuck.
+- **Simulation:** every vehicle runs every frame, at full rate, with an all-pairs following check. That's cheap: 0.34 ms average.
+- **Duplicated logic:** Port Lumen's `updateAI` (grid traffic with lights) still exists but is replaced in Eko. The p5 `collide` and Eko's `trBridgeCrash` both do player-vs-traffic, one at street level and one on bridge decks.
+
+**Player and AI don't share physics.** The player integrates velocity with grip; the AI interpolates positions on a rail.
+
+## 3. Police
+`updatePolice` in Eko (`e4_transport.js:420`) is a copy of Port Lumen's (`src/p8.js:93`) with water and bridge checks added. It is **direct position updating with collision exemptions**:
+- **Steering:** `c.h` turns toward the player's exact live position (`FX`, `FZ`) at up to **1.9 rad/s at any speed**.
+- **Speed:** `29 + 3 × wanted` m/s, i.e. up to 44 m/s. At that speed, a 1.9 rad/s turn means about **80 m/s² of cornering force (8 g)**. The player's coupe peaks around 36 m/s.
+- **Movement:** `c.x += sin(h)·v·dt`, with no velocity state, no grip and no braking model.
+- **Buildings:** `pushOut` slides the car along a building's edge at 96% speed. Police skim around buildings instead of stopping at them.
+- **Traffic:** **no collision check at all.** Police pass straight through traffic, and traffic only "sees" police as something to queue behind.
+- **Player contact:** a 3.3 m overlap shoves both cars apart.
+- **Navigation:** none. Police never use the road graph; they aim at the player through blocks.
+- **Knowledge:** police always know your exact position. "Lost" just means farther than 95 m for 4 + 4·wanted seconds. With 3 omniscient cars faster than you, ignoring traffic and cutting through blocks, escape is close to impossible.
+- **Respawn:** a car more than 330 m away is re-dispatched near you, out of sight.
+
+## 4. NPCs and interactions
+- **Eko City has no ambient pedestrians.** `PEDS` is empty (Port Lumen's `buildPeds` is not called in Eko) and there are no officers on foot.
+- **Eko's NPCs:** park conductors (scripted lines), the BRT and ferry staff, and carjack victims.
+- **Carjacking** (`startJack`/`autoMove`/`finishEnter`, `src/p12.js:201–222`):
+  - Any traffic car slower than 5 m/s can be taken.
+  - The "driver" is a new person created already standing beside the car, not the driver getting out.
+  - They say one of three lines. 25% of the time they fight if you're on foot; otherwise they run straight away from you for 7 s and vanish (`updateVictims`).
+  - A flat **60% coin flip** calls the police.
+  - The driver never refuses, locks the doors, drives off or reports later, and the outcome doesn't depend on the situation.
+- **Port Lumen pedestrians:** they use ad-hoc flags (`flee`, `fight`, `talk`, `free`) rather than states. Reactions are timers (flee 7–9 s, fight 14 s). `panic(x, z, r)` makes everyone in a radius flee. Police reports are coin flips inside each crime (`addHeat` with 25%/35%/60% chances). No witnesses, no memory, no return to routine beyond "walk back to the block path".
+- **Parked vehicles:** none in Eko. The only empty cars are the ones you abandoned (`ABANDONED`).
+
+## 5. Update frequency
+- Traffic, police and park conductors update every frame regardless of distance; traffic is only recycled beyond 200–280 m.
+- Everything runs in one frame loop (`src/p6a.js:302`): player, then `updateAI`, then `updatePolice`, then `updateGTA` (victims, officers).
+
+## 6. Bugs and conflicts found
+1. Traffic is immovable in collisions. A car hit at 30 m/s carries on at 12 m/s as if nothing happened.
+2. Police pass through traffic (no check) and slide along buildings (pushOut keeps 96% of their speed).
+3. Police cornering ignores speed (8 g turns).
+4. Police know your live position through walls.
+5. Traffic queues forever behind a stopped obstacle that isn't moving traffic.
+6. Crime reports are coin flips, independent of who saw what.
+7. Carjacking always produces the same fixed sequence.
+8. Some Port Lumen crime code (`attack`, `hitPed`, `killPed`, `startJack`) still calls `addHeat` with random chances, which would conflict with a witness system unless it's routed through it.
+
+## 7. Correction plan (stages 2–4)
+- **Stage 2, shared vehicle physics** (`src/sys/s1_vehicles.js`):
+  - One integrator, `vdStep`, with the same equations as `updatePlayer`: forward and sideways speed, grip, steering that eases in, speed-scaled turn rate, braking and reverse.
+  - Every AI vehicle has a body driven by it. Heavy kinds (danfo, BRT, truck, tanker, keke, okada) get stats in the same units as `VEH`, plus a mass for every kind.
+  - Traffic drivers are a controller on top:
+    - pure-pursuit steering along the lane route;
+    - Intelligent Driver Model following (headway, braking distance, the leader's speed);
+    - corner speeds from each driver's comfort with cornering force;
+    - reaction lag;
+    - per-driver personality: headway, how hard they accelerate and brake, patience, aggression, occasional hesitation.
+  - One collision pass with masses: buildings, traffic, police, the player's car and abandoned cars. The impulse is shared by mass, with a spin kick.
+  - Drivers who get hit are shaken, then recover, reversing if needed.
+  - Blocked drivers wait, honk, go around when the other lane is clear, or reverse and turn back.
+  - Vehicles far from the player keep the cheap rail mode.
+- **Stage 3, police** (`src/sys/s2_police.js`):
+  - Police cars are bodies on the same integrator and collision pass, using the coupe's stats (the car they're built on).
+  - They navigate the road graph to a target. Each car has a role: chase, intercept ahead, or flank.
+  - They see the player only within range and with a clear line of sight (less at night or in rain), share a last known position by radio, then search around it.
+  - Crashes cost them time; heavy damage disables the car.
+  - You lose them by breaking line of sight long enough. Speed alone isn't enough.
+- **Stage 4, NPC behaviour** (`src/sys/s3_people.js`):
+  - An event bus (crash, carjacking, theft, threat, assault, gunshot, horn, car on the pavement) with a short world memory.
+  - Pedestrians on Eko's pavements with a prioritised state machine: idle, walking, working, conversing, observing, suspicious, frightened, fleeing, confronting, seeking help/reporting, recovering, returning.
+  - Each has a personality, and state timeouts and fallbacks so nobody gets stuck.
+  - Witnesses report crimes instead of coin flips, and the police go to where it was reported.
+  - Carjacking becomes a decision from the context: lock doors and honk, drive or reverse away, confront, or comply and flee.
+  - A few parked cars that can be stolen, some with alarms.
+  - Pedestrians dodge cars and the pavement.
+
+## 8. Risks
+- **Feel:** traffic becomes slower to react, so queues are longer and there are more crashes.
+- **Rides, BRT stops and junction holds:** danfo rides, BRT stops and the junction holds rely on the cursor `s`. The cursor stays; the body follows it.
+- **Performance:**
+  - The collision pass is about 45 bodies with a broad-phase box test.
+  - Pedestrians add draw calls, and Mushin on Low is already at 144 of 150, so the pedestrian count must be small on Low.
+- **Behaviour change:** routing crime heat through witnesses changes how often you get wanted.
+- **Safety:** every new subsystem runs inside a guard. After repeated errors it switches itself off and falls back to the Phase 4 behaviour, so the game keeps running.
+
+## 9. Stage 2 result: shared vehicle physics and traffic drivers (done)
+
+All of this is in `src/sys/s1_vehicles.js`, included by both builds (`build.py`, `SYS`).
+
+**What changed**
+- **One integrator for every AI vehicle.**
+  - `vdStep` uses the player's equations: forward and sideways speed, grip, steering that eases in, a speed-scaled turn rate, braking and reverse.
+  - Class stats: danfo, BRT, truck, tanker, keke and okada have their own. Port Lumen kinds use their `VEH` stats.
+  - Mass for every kind.
+  - Body roll and lean are drawn.
+- **Drivers.** Each driver has a personality: headway, acceleration, braking, cornering comfort, reaction time, patience, aggression and hesitation. Danfo and okada drivers lean aggressive; heavy vehicles are calm. They use:
+  - pure-pursuit steering;
+  - Intelligent Driver Model following;
+  - corner speed from geometry, plus a look-ahead for bends;
+  - reaction lag;
+  - amber-light gambles by aggressive drivers;
+  - left turns that yield to oncoming traffic (Port Lumen grid);
+  - lanes that turn at the real lane-line intersection, not the node centre.
+- **Collisions.**
+  - One mass-weighted impulse pass covering traffic, the player's car, the player on foot, buses, parked danfos and abandoned cars.
+  - Walls, water (Eko) and map bounds are included.
+  - Hit drivers are shaken, brake, then recover.
+  - The old rail traffic never collided with anything.
+- **Blocked drivers.**
+  - They wait, honk, go around when the other lane is clear, back up, and finally turn round.
+  - In a head-on standoff, the more patient driver backs off.
+  - Stalls are detected.
+  - A last-resort watchdog turns round a car that has been stuck for 40 s, only when it is more than 90 m from the player.
+- **Port Lumen transit buses** brake for whatever is on their route, including round corners, instead of pushing through it.
+- **Lanes.** Wide vehicles keep clear of kerb-parked cars, which were 2 cm from passing cars.
+- **Cost.** Far traffic (more than 170 m away in Eko) keeps the cheap rail stepper.
+- **Safety.**
+  - Every system runs inside `sysGuard`. After 3 errors in 10 s it switches off and the Phase 4 code takes over.
+  - A NaN position is rescued back onto the route.
+
+**Tests (headless Chromium, both worlds)**
+
+Acceleration and braking for each class:
+
+| Kind | 0–12 m/s | Stop from 12 m/s | Tightest radius at 6 m/s |
+|---|---|---|---|
+| car | 0.9 s | 2.1 m | 3.6 m |
+| danfo | 1.7 s | 3.7 m | 4.7 m |
+| BRT | 2.4 s | 4.6 m | 6.4 m |
+| truck | 3.5 s | 5.4 m | 6.8 m |
+| tanker | 4.4 s | 6.3 m | 7.2 m |
+| keke | 2.4 s | 4.6 m | 3.8 m |
+| okada | 1.2 s | 3.7 m | 2.9 m |
+
+Scenario tests:
+- **Braking behind a parked car:** peak 3.1 m/s², stopped with a 1.8 m gap.
+- **Blocked lane:** the driver honks, then goes round on the other side after 17–18 s.
+- **Side hit (Eko):** the hit car is shoved 8.7 m/s and spins. It is shaken for about 4 s, then rejoins its lane.
+
+Soaks of 90 s with full traffic, repeated:
+
+| | Port Lumen (30 vehicles, 4 runs) | Eko (45 vehicles, 3 runs) |
+|---|---|---|
+| AI–AI crashes | 0 | 0–3 (mostly light) |
+| Stuck over 20 s at end | 0 | 0 |
+| Lateral acceleration, p95 | 1–2.3 m/s² | 1–2.7 m/s² |
+| Update cost | about 0.08–0.1 ms a frame | about 0.19 ms a frame |
+| NaN or errors | none | none |
+
+Port Lumen's maximum stuck time is 11 s. Eko has occasional single-frame peaks of 6–10 m/s², from collisions.
+
+Eko regression (`smoke4`): danfo ride with "Owa o!", BRT-lane fine −$25, okada ban fine −$30, no traffic blocked or in water, no errors.
+
+**Known limits**
+- The test drive sometimes hits a BRT bus in the lane, now that buses are solid. That is real now, not a bug.
+- Traffic is still not perfect: about one light crash per 90 s in Eko's busy junctions, which is intended imperfection.
+- Port Lumen's side-hit test gives a weak, glancing contact.
+- Far traffic still moves on rails, unseen.
+- Eko's junction holds are still the Phase 4 locks, with no proper left-turn gap acceptance.
+
+**Rollback:** `git checkout 897c8cb -- build.py src/` restores Phase 4, which has no shared systems.

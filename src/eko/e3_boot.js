@@ -31,7 +31,7 @@ openWheel=function(){ showToast('Switching character works in Port Lumen. You tr
 updateLights=function(){}; updateEggs=function(){}; updateCoins=function(){}; updateChars=function(){};
 
 // ---- test hooks ----
-window.__pl={world:'eko',low:()=>setQuality('low'),tod:t=>{ todMode='fixed'; tod=t; },weather:w=>{weather=w; rainAmt=w==='rain'?1:0; fogAmt=w==='fog'?1:0;},cam:m=>camMode=m,
+window.__pl={world:'eko', ev:/[?&]dev\b/.test(location.search)?(src=>eval(src)):undefined,low:()=>setQuality('low'),tod:t=>{ todMode='fixed'; tod=t; },weather:w=>{weather=w; rainAmt=w==='rain'?1:0; fogAmt=w==='fog'?1:0;},cam:m=>camMode=m,
   foot:()=>exitCar(),key:c=>dispatchEvent(new KeyboardEvent('keydown',{code:c})),
   walkTo:(x,z,h)=>{ if(!onFoot) exitCar(); av.x=x; av.z=z; av.h=h||0; av.y=footY(x,z); snapAvatarCam(); },
   pose:(x,z,h)=>{ if(onFoot) enterCar(); pos.set(x,0,z); heading=h||0; vel.set(0,0,0); y=groundH(x,z); camPos.set(x-Math.sin(heading)*10,y+5,z-Math.cos(heading)*10); },

@@ -176,3 +176,71 @@ Water Town, the port and the airport are unchanged.
 - To show the old city: add `?newlook=0` to the URL. Nothing is saved, so this is safe.
 - To go back to the pilot only: `git checkout 2f05e39 -- . && git rm -q --cached src/eko/e2c_streets.js; rm -f src/eko/e2c_streets.js`, then `python3 build.py`.
 - To go back to before the pilot: use `2c5570c` the same way, then also remove `e2c_pilot.js` and the audit doc.
+
+## Phase 4 — Transport (2026-12-16)
+
+### What changed
+All of it is in the new file `src/eko/e4_transport.js`.
+
+- **Road graph.**
+  - Built at start-up from Eko's road pieces and the three bridges: about 900 junctions and 1,400 road links.
+  - Lanes that would run into something solid (market stalls, parked danfos, the Lekki toll-gate pillars, the Interchange canopy posts) are found automatically, and traffic avoids them.
+- **Traffic.**
+  - Up to 40 vehicles on desktop and 22 on Low or phone Lite, recycled around you and thinner at night.
+  - They drive on the right and keep to their lane. At junctions they wait their turn: traffic going straight on the same road can share a junction, turning traffic waits. There are no traffic lights.
+  - They stop behind you and honk. Danfos and okadas honk now and then.
+- **Lagos vehicle classes,** each kept to its own roads:
+  - **Danfo:** yellow minibus with two black stripes, the conductor at the open door and a load on the roof. Pulls over anywhere to pick people up.
+  - **Keke:** tricycle. Not on expressways, bridges or the island, except Lekki side streets.
+  - **Okada:** motorbike taxi with a helmeted rider, sometimes a passenger. Not on expressways, bridges or the island.
+  - **Trucks and tankers:** mostly on main roads and around the port.
+  - Cars, SUVs (more on the island), yellow taxis, vans and pickups.
+- **The mix depends on district and road.** The island is mostly cars and SUVs. Mushin and Ajegunle side streets are mostly kekes and okadas. The port is mostly trucks.
+- **BRT line:**
+  - Runs from the Interchange down Carter Approach, over Carter Bridge, through Isale Market and along Island Way to Lekki Gate (about 2.1 km).
+  - Has its own red-brown inner lanes with a low kerb, and six stations in the middle of the road.
+  - Three buses run in both directions. Board at a station ($2), choose to get down at the next station.
+- **Danfo parks** (8: Mushin, Oyingbo, Interchange, Masha, Ajeg, Isale Eko, Lekki, Agege):
+  - A waiting danfo, a conductor calling out destinations, a shelter and a sign.
+  - Talk to the conductor, choose a destination and pay the fare ($2 to $7 by distance).
+  - Then ride along in traffic, or "doze off" to skip the ride. Shout "Owa o!" to get down at the next corner.
+- **Apapa truck queue:** 27 trucks and tankers parked nose to tail in the kerb lane of Apapa Road towards the port. Traffic passes in the other lane.
+- **Lagoon ferry** between Oyingbo Jetty and Marina Jetty ($3), riding across in real time. **Canoes** go round in slow loops on the lagoon, some with a second person and nets.
+- **Lights:** traffic has headlights and tail-lights at night and in fog or rain.
+- **Rules for you:**
+  - Driving in the BRT lane for more than a few seconds earns a $25 fine.
+  - Riding your motorbike on an expressway, a bridge or the island earns a warning, then a $30 fine.
+- **Fixes:**
+  - Police in Eko City now appear on Eko's roads and stay on land. Before, they used Port Lumen's street grid.
+  - Port Lumen's red-light check no longer runs in Eko City. It could fire at Port Lumen's junction positions, though Eko has no traffic lights.
+  - Your car now collides with traffic on raised bridge decks.
+- **Carjacking** works on ordinary cars, SUVs, taxis, vans and pickups. Lagos-only vehicles and parked danfos can't be taken: there is no driving model for them yet.
+- **Low quality:**
+  - Traffic cars use simple box bodies instead of the detailed models (about 800 triangles instead of 2,400–4,300).
+  - Look-alike kinds share one mesh.
+  - Canoes, the truck queue and conductors are drawn only when you're near.
+
+**Developer to review:** conductor calls ("{place}! {place}! Enter with your change o!", "{place}, straight! One chance!", "{place}! E remain one person!", "Owa o!"), park names, fares, the BRT route and station names, and the fine amounts.
+
+### Status
+| Feature | Status |
+|---|---|
+| Road graph, lane checks | **Tested:** 902 junctions, 1,405 links, 1,395 usable, 21 blocked lanes avoided |
+| Traffic driving, junctions, recycling | **Tested** (5 districts × 16–24 s, plus aerial views): no vehicle drove into a building, none stuck, no errors |
+| Danfo ride, "Owa o!", doze off | **Tested:** boarded at Mushin, rode, got down at the next corner; dozed from Interchange to Isale Eko |
+| BRT | **Tested:** boarded at Interchange, got down at Carter Approach |
+| Ferry | **Tested:** boarded at Oyingbo Jetty, waited out the dwell, crossed the lagoon and stepped off at Marina Jetty (700, 313) |
+| BRT-lane fine | **Tested:** driving in the bus lane on Carter Approach for more than 3 s cost $25 |
+| Okada ban | **Tested:** riding a motorbike on the expressway showed the warning, then a $30 fine after about 6 s on banned roads. The BRT fine and the okada fine now have separate cooldowns |
+| Police on Eko roads | **Tested:** at wanted level 2, three police cars spawned on roads, none in the water |
+| Bridge-deck crashes with traffic | **Implemented, not tested** |
+| Night lights | **Tested** (screenshot) |
+| Low quality budget | **Tested:** 37–144 draw calls (budget 150), 141k–256k triangles (budget 350k); Phase 4 adds 9–18 draw calls and 23k–33k triangles |
+| Traffic update cost | **Tested:** 0.34 ms a frame on average, 1.6 ms at worst (when spawning) |
+| Port Lumen | **Unchanged** (byte-identical) |
+| Real phones, Safari | **Not tested** |
+| People on the streets, keke/okada rides, transport jobs | **Planned** (Phases 5 and 6) |
+
+### Rollback
+- Road lookup now registers every cell a road covers, not just its centre line (this was why the BRT fine never fired at first).
+- Code: `git checkout 743c5c0 -- . && git rm -q --cached src/eko/e4_transport.js; rm -f src/eko/e4_transport.js`, then `python3 build.py`. Phase 4 adds no save data.

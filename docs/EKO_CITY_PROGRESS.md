@@ -52,3 +52,50 @@ Decisions taken (developer said "go with your suggestions"): the game stays **Po
 ### Rollback
 - Code: `git checkout 4d5dd0a -- . && git clean -fd src/eko` then `python3 build.py` restores the Phase 1 state (Port Lumen only).
 - Player data: delete `ekocity-save-v1`, `shared-profile-v1`, `world-travel`, `ekocity-booting`, `portlumen-page` and `portlumen-save-time` from localStorage. `portlumen-save-v1` is never touched by Eko City.
+
+## Phase 3 — Look of the city (2026-12-16)
+
+### What changed
+- **Building kits** (`src/eko/e2b_look.js`), all drawn on canvases at start-up, near-white so each building's paint colour shows through:
+  - Apartment blocks (three kinds): burglar-proof bars, balconies with washing, AC units, rain stains.
+  - Afro-Brazilian old-town houses (Isale Market): cornices, arched windows, louvred shutters, some open.
+  - 1970s office blocks with vertical sun fins (Gadget Village, Sabo Heights, Marina podiums).
+  - Duplexes with crossed window grilles (Lekki, Royal Ikoyi, Masha Park).
+  - Workshops and warehouses with roller shutters (workshop districts, markets, port).
+- **Paint palettes per district** (cream, yellow, peach, sky blue, mint, pink and more on the mainland; softer colours in the old town; whites in the estates).
+- **Shopfronts** on the ground floor of busy streets, under corrugated awnings. Three shops per 12 m, each with a painted signboard over a roller shutter or an open front full of goods. There are 15 invented sign names (for example "MAMA T PROVISIONS", "GOD'S GRACE PHONES", "BUKA · HOT FOOD", "VULCANIZER", "POS · BANKING"). **Developer to review.**
+- **Roofs:**
+  - Flat roofs with parapets, black (sometimes blue) water tanks on stands, and satellite dishes. Some roofs have columns with bare rebar for a floor not yet built.
+  - Corrugated gable roofs in rust and grey on workshops, markets, the port and many old-town houses.
+  - Hip roofs in tile colours on duplexes.
+- **Street furniture:**
+  - Electric poles with crossarms, some transformers, and sagging wires along local and arterial roads.
+  - Open concrete gutters with gaps at crossings along local roads in the older districts.
+  - Kiosks with two-colour umbrellas and plastic chairs at street corners.
+  - Generators beside shops.
+  - Street lights along expressways and arterial roads, lit at night.
+  - Billboards with four invented adverts: "EKO LAGOON FERRIES", "SUNNY MALT", "KEEP EKO CLEAN", "MEGA NOODLES". **Developer to review.**
+- **Bridges:** green overhead direction signs at both ends of each bridge, naming the district ahead.
+- **Skyline:** far buildings now show windows (mapped from world position in the shader), and those windows light up at night.
+- **Weather:** new **Harmattan haze** option (Menu → Weather, Eko City only), with dusty fog, a softened sun and a hazy skyline.
+- **Fixes and speed:**
+  - Road markings no longer glow at night.
+  - Markings and gutters are flat quads (2 triangles instead of 12).
+  - Building a chunk is spread over frames (about 3 ms a frame, one material merged per step) and uses a faster merge written for Eko City (`ekoMerge`).
+
+### Status
+| Feature | Status |
+|---|---|
+| Building kits, paint, shopfronts, roofs | **Implemented and tested** (visual checks in Mushin, Isale, Interchange, Oyingbo, Lekki, by day, dusk and night) |
+| Street furniture, wires, kiosks, billboards, street lights | **Implemented and tested** (visual checks; poles, kiosks and billboard legs block cars and people) |
+| Bridge direction signs | **Implemented and tested** (visual check on the Lagoon Bridge) |
+| Skyline windows | **Implemented and tested** (visual check by day and night) |
+| Harmattan haze | **Implemented and tested** (visual check on the Lagoon Bridge) |
+| Low quality budget | **Tested:** 55–97 draw calls and 141k–210k triangles at the busiest spots; worst chunk-building frame about 4–5 ms on this machine (was up to 9 ms) |
+| Port Lumen | **Unchanged:** `port-lumen.html` is byte-identical to the Phase 2 build |
+| Physics and travel after the changes | **Tested:** same results as Phase 2 (bridges, shore, barriers, buildings; three round trips, cash both ways, Port Lumen save untouched) |
+| Real phones, Safari | **Not tested** |
+| Danfo, BRT, keke, okada, traffic, people | **Planned** (Phases 4 and 5) |
+
+### Rollback
+- Code: `git checkout 3cddff6 -- . && git clean -fd src/eko` then `python3 build.py`. Phase 3 adds no new save data.

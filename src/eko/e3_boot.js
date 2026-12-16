@@ -36,8 +36,8 @@ window.__pl={world:'eko',low:()=>setQuality('low'),tod:t=>{ todMode='fixed'; tod
   walkTo:(x,z,h)=>{ if(!onFoot) exitCar(); av.x=x; av.z=z; av.h=h||0; av.y=footY(x,z); snapAvatarCam(); },
   pose:(x,z,h)=>{ if(onFoot) enterCar(); pos.set(x,0,z); heading=h||0; vel.set(0,0,0); y=groundH(x,z); camPos.set(x-Math.sin(heading)*10,y+5,z-Math.cos(heading)*10); },
   where:()=>({x:Math.round(onFoot?av.x:pos.x),z:Math.round(onFoot?av.z:pos.z),y:+(onFoot?av.y:y).toFixed(2),place:placeName(FX,FZ),onFoot}),
-  info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):0,chunks:ESTREAM.loaded,built:ESTREAM.built,dropped:ESTREAM.dropped,lastChunkMs:+ESTREAM.lastMs.toFixed(1)}),
-  meshes:()=>{ const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)), r={}; scene.traverseVisible(o=>{ if(!o.isMesh&&!o.isPoints&&!o.isLine) return; if(o.frustumCulled&&o.geometry&&!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if(o.frustumCulled&&!f.intersectsObject(o)) return; let n=o.parent&&o.parent!==scene?(o.parent.name||'group'):(o.name||'top'); n+=':'+(o.isInstancedMesh?'inst':o.type)+':'+(o.material.type||'multi')+':'+(o.material.color?o.material.color.getHexString():'')+':'+(o.material.map?'tex':'')+':'+(o.geometry.type); r[n]=(r[n]||0)+1; }); return r; },stats:()=>({buildings:EB.length,roads:ROADS.length,chunks:ECH.size,decks:DECKS.length,bridges:BRIDGES.length,districts:DISTRICTS.length}),
+  info:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):0,chunks:ESTREAM.loaded,built:ESTREAM.built,dropped:ESTREAM.dropped,lastChunkMs:+ESTREAM.lastMs.toFixed(1),worstFrameMs:+ESTREAM.frameMs.toFixed(1),mergeMs:+(ESTREAM.mergeMs||0).toFixed(1)}),
+  meshes:()=>{ const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)), r={}; scene.traverseVisible(o=>{ if(!o.isMesh&&!o.isPoints&&!o.isLine) return; if(o.frustumCulled&&o.geometry&&!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if(o.frustumCulled&&!f.intersectsObject(o)) return; let n=o.parent&&o.parent!==scene?(o.parent.name||'group'):(o.name||'top'); n+=':'+(o.isInstancedMesh?'inst':o.type)+':'+(o.material.type||'multi')+':'+(o.material.color?o.material.color.getHexString():'')+':'+(o.material.map?'tex':'')+':'+(o.geometry.type); const tc=o.isInstancedMesh?(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*o.count:(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3; r[n]=(r[n]||0)+Math.round(tc); }); return r; },furn:(t,n)=>{ let c=n||0; for(const l of FCH.values()) for(const f of l) if(f.t===t&&c--<=0) return {x:f.x,z:f.z,horiz:f.horiz}; return null; },stats:()=>({buildings:EB.length,roads:ROADS.length,chunks:ECH.size,decks:DECKS.length,bridges:BRIDGES.length,districts:DISTRICTS.length}),
   pick:(x,z)=>{ const rc=new T.Raycaster(new T.Vector3(x,400,z),new T.Vector3(0,-1,0)); rc.layers.enableAll(); return rc.intersectObjects(scene.children,true).slice(0,4).map(h=>({y:+h.point.y.toFixed(3),type:h.object.type,inst:h.instanceId,mat:h.object.material&&h.object.material.type,col:h.object.material&&h.object.material.color&&h.object.material.color.getHexString(),geo:h.object.geometry.type,verts:h.object.geometry.attributes.position.count})); },
   road:(x,z)=>nearestRoad(x,z), bld:i=>{ const b=EB[i]; return b&&{x:b.x,z:b.z,w:b.w,d:b.d,h:b.h}; }, wet:(x,z)=>isWater(x,z)&&!bridgeAt(x,z)&&!deckAt(x,z), hAt:(x,z)=>groundH(x,z),
   bridge:i=>{ const b=BRIDGES[i||0]; return {x:b.ax,z:b.az,h:b.ry,len:Math.round(b.len)}; },
@@ -62,7 +62,7 @@ try{
   await step('Laying the roads…'); ekoPlanRoads(); ekoRoads();
   await step('Building the bridges…'); ekoBridges();
   await step('Raising the landmarks…'); ekoLandmarks();
-  await step('Planning the districts…'); ekoPlan();
+  await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns();
   await step('Merging geometry…'); SB.build(scene); initBloom();
   await step('Waking up Eko…'); buildParticles(); if(fountainPts) fountainPts.visible=false; if(smokePts) smokePts.visible=false; buildMinimap(); buildZones();
   // progress: Port Lumen's save is read for the shared parts, then the newest shared profile, then Eko City's own save
@@ -86,7 +86,7 @@ try{
     for(const s of [-1,1]){ const p=new T.Mesh(new T.BoxGeometry(0.14,3.5,0.14),lm('#2b2f36')); p.position.set(s*1.55,1.75,0.5); g.add(p); }
     g.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); g.position.set(d.x,0,d.z); scene.add(g); blockerC(d.x,d.z,3.4,1.2,1.2);
     addInter({x:d.x,z:d.z+1.6,r:2.4,label:()=>'Travel to Port Lumen',act:()=>openDialog('Travel desk','Flights to Port Lumen leave whenever you’re ready. Your cash, cars, outfits and weapons come with you, and Eko City is saved first.',[{label:'Fly to Port Lumen',act:()=>travelTo('portlumen')},{label:'Not now',act:closeDialog}])}); }
-  equip(curW); updateHealthHUD(); setFocus(); updateEnv(0); streamChunks(true); updateCamera(1);
+  equip(curW); updateHealthHUD(); setFocus(); updateEnv(0); streamChunks(true); ESTREAM.frameMs=0; ESTREAM.mergeMs=0; updateCamera(1);
   renderPanel();
   if(arriving&&arriving.to==='eko') lsSet(TRAVEL_KEY,null);
   try{ localStorage.removeItem(EKO_BOOT_KEY); }catch(e){}

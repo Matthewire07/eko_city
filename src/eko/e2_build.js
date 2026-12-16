@@ -11,6 +11,8 @@ const ECH=new Map();      // chunk key -> {k,cx,cz,list:[idx],g:null,i0,i1}
 // detailed buildings load within ECH_LOAD m and drop beyond ECH_DROP m (closer on Low quality, to keep draw calls down)
 const ECH_SIZE=200, ECH_LOAD=330, ECH_DROP=460, ECH_LOAD_LOW=230, ECH_DROP_LOW=330;
 const ekoLm=c=>new T.MeshLambertMaterial({color:c});
+// a flat horizontal quad (2 triangles), for paint and other things seen only from above
+function flat(col,x,y,z,sx,sz,batch=SB){ put('lam','plane',col,x,y,z,sx,sz,1,0,-HP,0,batch); }
 function chunkKey(x,z){ return Math.floor((x+1400)/ECH_SIZE)+','+Math.floor((z+1100)/ECH_SIZE); }
 
 // ---------- ground and water ----------
@@ -55,9 +57,9 @@ function ekoRoads(){
     if(r.cls!=='loc') for(const s of [-1,1]){ if(r.horiz) put('lam','box','#bdb8ac',cx,0.06,cz+s*(d/2+0.4),w,0.12,0.8); else put('lam','box','#bdb8ac',cx+s*(w/2+0.4),0.06,cz,0.8,0.12,d); }
     // markings: yellow centre line on expressways, white dashes elsewhere
     const len=r.horiz?w:d;
-    if(r.cls==='exp'){ for(const s of [-0.35,0.35]){ if(r.horiz) put('glow','box','#e8c547',cx,0.005,cz+s,len,0.01,0.25); else put('glow','box','#e8c547',cx+s,0.005,cz,0.25,0.01,len); }
-      for(const s of [-1,1]) for(let t=-len/2+3;t<len/2-3;t+=9){ if(r.horiz) put('glow','box','#e9e7df',cx+t,0.005,cz+s*r.w/4,4,0.01,0.2); else put('glow','box','#e9e7df',cx+s*r.w/4,0.005,cz+t,0.2,0.01,4); } }
-    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.horiz) put('glow','box','#d9d6cc',cx+t,0.005,cz,3,0.01,0.18); else put('glow','box','#d9d6cc',cx,0.005,cz+t,0.18,0.01,3); }
+    if(r.cls==='exp'){ for(const s of [-0.35,0.35]){ if(r.horiz) flat('#e8c547',cx,0.011,cz+s,len,0.25); else flat('#e8c547',cx+s,0.011,cz,0.25,len); }
+      for(const s of [-1,1]) for(let t=-len/2+3;t<len/2-3;t+=9){ if(r.horiz) flat('#e9e7df',cx+t,0.011,cz+s*r.w/4,4,0.2); else flat('#e9e7df',cx+s*r.w/4,0.011,cz+t,0.2,4); } }
+    else if(len>12) for(let t=-len/2+3;t<len/2-3;t+=8){ if(r.horiz) flat('#d9d6cc',cx+t,0.011,cz,3,0.18); else flat('#d9d6cc',cx,0.011,cz+t,0.18,3); }
   }
 }
 
@@ -133,36 +135,43 @@ function ekoStilts(){ const d=DIST_BY_ID.makoko;
 }
 
 // ---------- district planning: one list of buildings with collision, plus the low-detail shell ----------
+// paint colours (the facade textures are near-white, so these are the walls' colours)
+const PAINT_MAIN=['#efe3c8','#f1dc9a','#f0c9a8','#b9d3e3','#c7e0c8','#efc6c6','#e6e1d6','#d9b77e','#d6c8e0','#cfc9bd'];
+const PAINT_OLD=['#f2d8a0','#e9b99a','#cde3d0','#f0e6cf','#d7a77c','#bcd2e2','#e8c9c0'];
+const PAINT_OFFICE=['#e8e4dc','#d8d4cb','#cfd3d6','#e2d6c2'];
+const PAINT_HOUSE=['#f4f1ea','#efe7d6','#e9dccb','#f3ead2','#e4e8e2'];
+const PAINT_WORK=['#c9c2b3','#b9b2a3','#d2c6ad','#a9a59c','#c2b9a6'];
 const STYLE={
-  dense:     {mats:['mid0','mid1','mid4','mid6','mid8','mid9','old'], cols:['#d7c3a3','#c99b7a','#b8b2a3','#e0cfb1','#c7a690','#d9b98f','#a9b7a8'], fw:[7,12], fd:[8,13], fh:[5,13], gap:[0.4,1.6], tank:0.45, roof:0.35},
-  workshop:  {mats:['mid5','mid0','mid8','old'], cols:['#9c9384','#b0a48d','#8d8c86','#c2b08f'], fw:[10,20], fd:[10,18], fh:[3.5,7], gap:[2,6], tank:0.2, roof:0.8},
-  oldres:    {mats:['house','mid4','mid8','mid10','old'], cols:['#e6d7bb','#d9c3a2','#cfd6c4','#e8d2c5','#d2c09c'], fw:[10,16], fd:[10,14], fh:[6,11], gap:[3,7], tank:0.5, roof:0.25, wall:0.35},
-  commercial:{mats:['mid2','mid3','mid5','glass3','glass0','mid7'], cols:['#c9c7c0','#9fb0bf','#b9b1a3','#d3cec2'], fw:[16,28], fd:[14,24], fh:[12,34], gap:[3,6], tank:0.3, roof:0},
-  interchange:{mats:['mid0','mid5','mid1','old'], cols:['#cbb89a','#b3a58f','#c79b75'], fw:[12,22], fd:[12,20], fh:[6,16], gap:[2,5], tank:0.3, roof:0.3},
-  campus:    {mats:['mid4','mid8','mid10','mid2'], cols:['#e9e1cd','#dcd5c3','#cfd8cf'], fw:[24,40], fd:[14,20], fh:[8,15], gap:[8,14], tank:0.2, roof:0},
-  market:    {mats:['mid0','mid1','mid6','old'], cols:['#c9a57d','#b88d69','#cdbb9e'], fw:[16,30], fd:[12,20], fh:[4,9], gap:[2,5], tank:0.2, roof:0.7},
-  oldmarket: {mats:['old','mid1','mid6','mid9','mid0'], cols:['#d9b48b','#c8836a','#e1c79d','#b9a07e','#d6a57a'], fw:[7,11], fd:[9,14], fh:[8,18], gap:[0.2,1], tank:0.4, roof:0.1},
-  luxury:    {mats:['house','mid10','mid4','glass2'], cols:['#f2ede2','#e8e2d4','#dfe6e2'], fw:[16,24], fd:[14,20], fh:[8,12], gap:[20,30], tank:0, roof:0, wall:1},
-  towers:    {mats:['glass0','glass1','glass2','glass3','glass5'], cols:['#9fb6c6','#b3bdc8','#8ea6b6'], fw:[22,34], fd:[22,34], fh:[40,120], gap:[16,26], tank:0, roof:0},
-  estate:    {mats:['house','mid10','mid4','mid8'], cols:['#efe9dc','#e4dccb','#e8dfd5','#dbe3dd'], fw:[11,15], fd:[11,14], fh:[7,10], gap:[5,8], tank:0.2, roof:0.2, wall:0.6, build:0.15},
-  port:      {mats:['mid5'], cols:['#9da3a8'], fw:[40,70], fd:[24,34], fh:[9,13], gap:[10,16], tank:0, roof:1},
+  dense:     {mats:['lgApt0','lgApt1','lgApt2','lgApt0','lgApt2'], cols:PAINT_MAIN, fw:[7,12], fd:[8,13], fh:[5,13], gap:[0.4,1.6], tank:0.45},
+  workshop:  {mats:['lgWork','lgWork','lgWork','lgApt2'], cols:PAINT_WORK, fw:[10,20], fd:[10,18], fh:[3.5,7], gap:[2,6], tank:0.2},
+  oldres:    {mats:['lgHouse','lgApt1','lgApt0','lgHouse','lgOld0'], cols:PAINT_MAIN, fw:[10,16], fd:[10,14], fh:[6,11], gap:[3,7], tank:0.5, wall:0.35},
+  commercial:{mats:['lgOffice','lgOffice','glass3','glass0','lgApt0','lgOffice'], cols:PAINT_OFFICE, fw:[16,28], fd:[14,24], fh:[12,34], gap:[3,6], tank:0.3},
+  interchange:{mats:['lgApt0','lgApt2','lgOffice','lgWork','lgApt1'], cols:PAINT_MAIN, fw:[12,22], fd:[12,20], fh:[6,16], gap:[2,5], tank:0.3},
+  campus:    {mats:['lgOffice','lgApt1','lgOffice'], cols:PAINT_OFFICE, fw:[24,40], fd:[14,20], fh:[8,15], gap:[8,14], tank:0.2},
+  market:    {mats:['lgWork','lgApt2','lgApt0','lgWork'], cols:PAINT_MAIN, fw:[16,30], fd:[12,20], fh:[4,9], gap:[2,5], tank:0.2},
+  oldmarket: {mats:['lgOld0','lgOld1','lgApt0','lgApt2','lgOld1'], cols:PAINT_OLD, fw:[7,11], fd:[9,14], fh:[8,18], gap:[0.2,1], tank:0.4},
+  luxury:    {mats:['lgHouse','lgHouse','lgOffice'], cols:PAINT_HOUSE, fw:[16,24], fd:[14,20], fh:[8,12], gap:[20,30], tank:0, wall:1},
+  towers:    {mats:['glass0','glass1','glass2','glass3','glass5','lgOffice'], cols:PAINT_OFFICE, fw:[22,34], fd:[22,34], fh:[40,120], gap:[16,26], tank:0},
+  estate:    {mats:['lgHouse','lgHouse','lgApt1','lgHouse'], cols:PAINT_HOUSE, fw:[11,15], fd:[11,14], fh:[7,10], gap:[5,8], tank:0.2, wall:0.6, build:0.15},
+  port:      {mats:['lgWork'], cols:PAINT_WORK, fw:[40,70], fd:[24,34], fh:[9,13], gap:[10,16], tank:0},
 };
+for(const k in STYLE) STYLE[k].id=k;
 function addBuilding(st,x,z,w,d,h,matOverride){ if(isWater(x-w/2,z-d/2)||isWater(x+w/2,z+d/2)||isWater(x-w/2,z+d/2)||isWater(x+w/2,z-d/2)) return false;
   if(roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1.5)||inLandmark(x-w/2,z-d/2,x+w/2,z+d/2)) return false;
   for(const [px,pz] of [[x,z],[x-w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2],[x+w/2,z-d/2]]) if(nearBridge(px,pz,6)) return false;
-  const i=EB.length; EB.push({x,z,w,d,h,mat:matOverride||ePick(st.mats),c:ePick(st.cols),roof:ekoRng()<(st.roof||0),tank:ekoRng()<(st.tank||0),k:chunkKey(x,z)});
+  const i=EB.length; EB.push({x,z,w,d,h,mat:matOverride||ePick(st.mats),c:ePick(st.cols),st:st.id,tank:ekoRng()<(st.tank||0),k:chunkKey(x,z)});
   addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,h); return true; }
 // fill one block (between streets) according to the district style
 function fillBlock(d,st,x0,z0,x1,z1){ const W=x1-x0, D=z1-z0; if(W<8||D<8) return;
   if(d.style==='towers'){ // one or more towers per block, each on a low podium
     const nx=Math.max(1,Math.floor(W/44)), nz=Math.max(1,Math.floor(D/44));
     for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){ const cw=W/nx, cd=D/nz, w=Math.min(cw-8,eR(...st.fw)), dd=Math.min(cd-8,eR(...st.fd)); if(w<10||dd<10) continue;
-      const cx=x0+cw*(i+0.5)+eR(-2,2), cz=z0+cd*(j+0.5)+eR(-2,2); if(addBuilding(st,cx,cz,w,dd,eR(...st.fh))) addBuilding(st,cx,cz,Math.min(cw-3,w+8),Math.min(cd-3,dd+8),eR(5,8),'mid2'); }
+      const cx=x0+cw*(i+0.5)+eR(-2,2), cz=z0+cd*(j+0.5)+eR(-2,2); if(addBuilding(st,cx,cz,w,dd,eR(...st.fh))) addBuilding(st,cx,cz,Math.min(cw-3,w+8),Math.min(cd-3,dd+8),eR(5,8),'lgOffice'); }
     return; }
   if(d.style==='luxury'){ // walled compounds: perimeter wall with a gate gap, a big house inside
     const cx=(x0+x1)/2, cz=(z0+z1)/2; if(isWater(cx,cz)||roadHit(x0+1,z0+1,x1-1,z1-1,0)||inLandmark(x0,z0,x1,z1)) return;
     const wh=3.0, gate=7; WALLS.push([x0,z0,x1,z0+0.4,wh],[x0,z1-0.4,(x0+x1)/2-gate/2,z1,wh],[(x0+x1)/2+gate/2,z1-0.4,x1,z1,wh],[x0,z0,x0+0.4,z1,wh],[x1-0.4,z0,x1,z1,wh]);
-    if(ekoRng()<0.22) addBuilding(st,cx,cz,eR(16,22),eR(16,22),eR(30,55),ePick(['glass2','mid10']));
+    if(ekoRng()<0.22) addBuilding(st,cx,cz,eR(16,22),eR(16,22),eR(30,55),ePick(['glass2','lgApt1']));
     else addBuilding(st,cx+eR(-4,4),cz-eR(2,6),Math.min(W-14,eR(...st.fw)),Math.min(D-18,eR(...st.fd)),eR(...st.fh));
     LAWNS.push([x0+0.5,z0+0.5,x1-0.5,z1-0.5]); return; }
   if(d.style==='port'){ for(let z=z0+6;z<z1-20;z+=eR(...st.fd)+eR(...st.gap)){ const dd=eR(...st.fd); addBuilding(st,(x0+x1)/2,z+dd/2,Math.min(W-10,eR(...st.fw)),dd,eR(...st.fh)); }
@@ -204,27 +213,41 @@ function ekoShell(){ EB.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
     let ch=ECH.get(b.k); if(!ch){ const [ci,cj]=b.k.split(',').map(Number); ch={k:b.k,cx:ci*ECH_SIZE-1400+ECH_SIZE/2,cz:cj*ECH_SIZE-1100+ECH_SIZE/2,i0:i,i1:i,g:null}; ECH.set(b.k,ch); } ch.i1=i; });
   im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); EKO_SHELL=im; }
 // detailed geometry for one chunk
-function buildChunk(ch){ const B=new Batcher(0), grp=new T.Group();
-  for(let i=ch.i0;i<=ch.i1;i++){ const b=EB[i];
-    // facade textures: 'mid' and 'glass' tiles hold 4 floors (16 m in Port Lumen; 13 m here for lower Lagos storeys), 'old'/'house' hold 2
-    const ts=b.mat.startsWith('glass')?16:b.mat.startsWith('mid')?13:8;
-    fbox(b.mat,b.x,0,b.z,b.w,b.h,b.d,ts,ts,b.c,0,(i%8)/8,B);
-    if(b.roof) put('corr','box','#9aa3a8',b.x,b.h+0.15,b.z,b.w+0.6,0.3,b.d+0.6,0,0,(i%2?0.06:-0.06),B);
-    else { put('lam','box','#bdb7aa',b.x,b.h+0.35,b.z,b.w+0.2,0.7,b.d+0.2,0,0,0,B); put('lam','box','#8f8a80',b.x,b.h+0.3,b.z,b.w-0.8,0.62,b.d-0.8,0,0,0,B); }
-    if(b.tank){ const tx=b.x+b.w*0.25, tz=b.z-b.d*0.2; put('lam','cyl','#2b2f36',tx,b.h+0.75,tz,1.6,1.5,1.6,0,0,0,B); put('lam','box','#6a6d72',tx,b.h+0.4,tz,2.2,0.6,2.2,0,0,0,B); }
-    if(b.h<20&&i%3===0) put('lam','box','#d8d8d4',b.x-b.w/2-0.3,b.h*0.55,b.z+eR(-b.d/4,b.d/4),0.6,0.7,1.1,0,0,0,B);   // AC unit
-  }
-  B.build(grp); scene.add(grp); ch.g=grp;
-  for(let i=ch.i0;i<=ch.i1;i++) EKO_SHELL.setMatrixAt(i,_sz); EKO_SHELL.instanceMatrix.needsUpdate=true; }
-function dropChunk(ch){ ch.g.traverse(o=>{ if(o.isMesh) o.geometry.dispose(); }); scene.remove(ch.g); ch.g=null;
+// same result as mergeItems (p2.js), with the matrix maths written out (it is the slowest part of building a chunk)
+function ekoMerge(items,count){ const pos=new Float32Array(count*3), nor=new Float32Array(count*3), uv=new Float32Array(count*2), ca=new Float32Array(count*3), nm=new T.Matrix3(); let o=0;
+  for(const it of items){ const g=it.src, P=g.attributes.position.array, N=g.attributes.normal.array, U=g.attributes.uv&&g.attributes.uv.array, C=g.attributes.color&&g.attributes.color.array, n=g.attributes.position.count, c=it.c, e=it.m.elements;
+    nm.getNormalMatrix(it.m); const q=nm.elements;
+    for(let i=0;i<n;i++){ const k=(o+i)*3, i3=i*3, x=P[i3], y=P[i3+1], z=P[i3+2];
+      pos[k]=e[0]*x+e[4]*y+e[8]*z+e[12]; pos[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; pos[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+      const a=N[i3], b=N[i3+1], d=N[i3+2]; let nx=q[0]*a+q[3]*b+q[6]*d, ny=q[1]*a+q[4]*b+q[7]*d, nz=q[2]*a+q[5]*b+q[8]*d; const l=Math.hypot(nx,ny,nz)||1; nor[k]=nx/l; nor[k+1]=ny/l; nor[k+2]=nz/l;
+      if(c){ ca[k]=c.r; ca[k+1]=c.g; ca[k+2]=c.b; } else if(C){ ca[k]=C[i3]; ca[k+1]=C[i3+1]; ca[k+2]=C[i3+2]; } else ca[k]=ca[k+1]=ca[k+2]=1;
+      if(U){ uv[(o+i)*2]=U[i*2]; uv[(o+i)*2+1]=U[i*2+1]; } }
+    o+=n; }
+  const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('normal',new T.BufferAttribute(nor,3)); geo.setAttribute('uv',new T.BufferAttribute(uv,2)); geo.setAttribute('color',new T.BufferAttribute(ca,3));
+  geo.computeBoundingSphere(); return geo; }
+// building a chunk is spread over frames: each frame works on it for a few milliseconds, then it is merged and shown
+function buildChunk(ch,budget=Infinity){ if(!ch.job) ch.job={B:new Batcher(0),grp:new T.Group(),i:ch.i0,extras:false}; const j=ch.job, t0=performance.now();
+  while(j.i<=ch.i1){ lgBuilding(EB[j.i],j.i,j.B); j.i++; if(performance.now()-t0>budget) return false; }   // facades, roofs, shopfronts (e2b_look.js)
+  if(!j.extras){ lgChunkExtras(ch,j.B,j.grp); j.extras=true; if(performance.now()-t0>budget) return false; }   // street furniture and wires
+  // merge one material at a time (same as Batcher.build, spread over frames)
+  if(!j.bins) j.bins=[...j.B.map.values()];
+  while(j.bins.length){ const tm=performance.now(), b=j.bins.pop(), mesh=new T.Mesh(ekoMerge(b.items,b.count),M[b.mat]), ns=NOSHADOW(b.mat);
+    mesh.castShadow=!ns; mesh.receiveShadow=!ns; mesh.matrixAutoUpdate=false; mesh.updateMatrix(); j.grp.add(mesh); ESTREAM.mergeMs=Math.max(ESTREAM.mergeMs||0,performance.now()-tm);
+    if(j.bins.length&&performance.now()-t0>budget) return false; }
+  scene.add(j.grp); ch.g=j.grp; ch.job=null;
+  for(let i=ch.i0;i<=ch.i1;i++) EKO_SHELL.setMatrixAt(i,_sz); EKO_SHELL.instanceMatrix.needsUpdate=true; return true; }
+function dropChunk(ch){ if(ch.job){ ch.job=null; return; } ch.g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); scene.remove(ch.g); ch.g=null;
   for(let i=ch.i0;i<=ch.i1;i++){ const b=EB[i]; _sm.makeScale(b.w,b.h,b.d).setPosition(b.x,0,b.z); EKO_SHELL.setMatrixAt(i,_sm); } EKO_SHELL.instanceMatrix.needsUpdate=true; }
-// called every frame: load the nearest missing chunk (one per frame), drop far ones
-const ESTREAM={loaded:0,built:0,dropped:0,lastMs:0};
-function streamChunks(all){ let best=null,bd=1e18;
+// called every frame: keep building the current chunk (about 3 ms a frame), or start the nearest missing one; drop far ones
+const ESTREAM={loaded:0,built:0,dropped:0,lastMs:0,frameMs:0,cur:null,t0:0};
+function streamChunks(all){ const lo=quality==='low', LOAD=lo?ECH_LOAD_LOW:ECH_LOAD, DROP=lo?ECH_DROP_LOW:ECH_DROP; let best=null,bd=1e18;
   for(const ch of ECH.values()){ const d=Math.hypot(ch.cx-FX,ch.cz-FZ);
-    if(ch.g&&d>(quality==='low'?ECH_DROP_LOW:ECH_DROP)){ dropChunk(ch); ESTREAM.dropped++; ESTREAM.loaded--; }
-    else if(!ch.g&&d<(quality==='low'?ECH_LOAD_LOW:ECH_LOAD)&&d<bd){ bd=d; best=ch; } }
-  if(best){ const t=performance.now(); buildChunk(best); ESTREAM.lastMs=performance.now()-t; ESTREAM.built++; ESTREAM.loaded++; if(all) streamChunks(true); } }
+    if((ch.g||ch.job)&&d>DROP){ const was=!!ch.g; dropChunk(ch); if(ESTREAM.cur===ch) ESTREAM.cur=null; if(was){ ESTREAM.dropped++; ESTREAM.loaded--; } }
+    else if(!ch.g&&!ch.job&&d<LOAD&&d<bd){ bd=d; best=ch; } }
+  if(!ESTREAM.cur&&best){ ESTREAM.cur=best; ESTREAM.t0=0; }
+  const ch=ESTREAM.cur; if(!ch) return;
+  const t=performance.now(); const done=buildChunk(ch,all?Infinity:3); const ms=performance.now()-t; ESTREAM.frameMs=Math.max(ESTREAM.frameMs*0.98,ms); ESTREAM.t0+=ms;
+  if(done){ ESTREAM.cur=null; ESTREAM.lastMs=ESTREAM.t0; ESTREAM.built++; ESTREAM.loaded++; if(all) streamChunks(true); } }
 
 // ---------- minimap ----------
 function ekoMinimap(){

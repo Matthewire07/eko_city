@@ -65,6 +65,11 @@ function exitCar(){
 }
 function enterCar(){ onFoot=false; av.p.g.visible=false; for(const k in keys) keys[k]=false; setControlLabels(); }
 let bumpMsg=0;
+// world edge on foot (Eko City replaces this)
+function footBounds(ox,oz){
+    av.x=clamp(av.x,-L+0.5,L-0.5); if(av.z<-L+0.5) av.z=-L+0.5;
+    if(av.z>SHORE-0.5&&!onPierXZ(av.x,av.z)){ av.x=ox; av.z=oz; if(av.z>SHORE-0.5&&!onPierXZ(av.x,av.z)) av.z=SHORE-0.5; }
+}
 function updateAvatar(dt){
   if(RIDE){ speedAbs=0; if(RIDE.kind!=='metro'){ av.p.g.visible=false; } else av.p.anim(0,dt); return; }
   if(av.auto){ autoMove(dt); return; }
@@ -88,8 +93,7 @@ function updateAvatar(dt){
       for(const ao of ai.circ){ const dx=av.x-(ai.vis.x+sx*ao), dz=av.z-(ai.vis.z+sz*ao), dd=Math.hypot(dx,dz), rr=r+ai.wid*0.56;
         if(dd<rr&&dd>1e-4&&av.y<1.6){ av.x+=dx/dd*(rr-dd+(ai.v>2?0.6:0)); av.z+=dz/dd*(rr-dd+(ai.v>2?0.6:0)); if(ai.v>2&&av.ground){ av.vy=5; av.ground=false; if(simTime-bumpMsg>3){ bumpMsg=simTime; showToast('Watch the traffic!',1200); sfx.honk(); } } } } }
     if(av.onPlat){ const st=av.onPlat, rx=av.x-st.cx, rz=av.z-st.cz, a=clamp(rx*st.tx+rz*st.tz,-12.5,12.5), b=clamp(rx*st.nx+rz*st.nz,-1.7,1.6); av.x=st.cx+st.tx*a+st.nx*b; av.z=st.cz+st.tz*a+st.nz*b; }
-    av.x=clamp(av.x,-L+0.5,L-0.5); if(av.z<-L+0.5) av.z=-L+0.5;
-    if(av.z>SHORE-0.5&&!onPierXZ(av.x,av.z)){ av.x=ox; av.z=oz; if(av.z>SHORE-0.5&&!onPierXZ(av.x,av.z)) av.z=SHORE-0.5; }
+    footBounds(ox,oz);
   } else {
     const I=indoor; if(av.z>I.cz+I.D/2-0.5&&Math.abs(av.x-I.cx)<1.3&&!fading){ exitInterior(); }
   }

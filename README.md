@@ -166,6 +166,7 @@ The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembl
 | `src/p15.js` | Neon Dash runner, final `consoleMenu()` |
 | `src/p16.js` | Public transport: buses, monorail stations, metro (`RIDE` state); at the end, **render zones** (`buildZones` / `zoneLayers`): everything north of z = -1500 (interiors) goes on layer 2, static city meshes on layer 1, and the camera only draws the zone you are in |
 | `src/p17.js` | **Real cars**: decodes `PL_CARS` (`carModel`), `modelGeo`, wraps `vparts` / `lightGeo` / `wheelGeo` / `setVehicle`, `CAR_MAP` (which `VEH` type uses which model), adds the `offroad` type |
+| `src/travel.js` | World travel (both pages): shared profile (`shared-profile-v1`), `travelTo()`, loading screen, Menu → Travel. Port Lumen only: the travel desk on the beach by the pier, arrival placement, profile merge on load |
 | `src/p6b.js` | Error and Lite-mode safety net, `window.__pl` test hooks, **build sequence** (`buildGround` … `buildMinimap`), init, starts `frame()` |
 
 **Important conventions**
@@ -186,9 +187,11 @@ The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembl
 
 ### Rebuild
 ```
-python3 build.py      # writes port-lumen.html next to build.py (and check.js)
-node --check check.js # syntax check of the main script
+python3 build.py          # writes port-lumen.html and eko-city.html next to build.py (and check.js, check-eko.js)
+node --check check.js     # syntax check of Port Lumen's script
+node --check check-eko.js # syntax check of Eko City's script
 ```
+The two pages must be published side by side (Port Lumen as `index.html` or `port-lumen.html`, plus `eko-city.html`).
 
 ### Testing approach that worked
 - Use Playwright with Chromium and the flags `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`. For phone testing, use a mobile context (390×844, touch). WebKit (`playwright install webkit`) checks Safari compatibility.
@@ -238,6 +241,8 @@ node --check check.js # syntax check of the main script
 - **Branding:** console games avoid real brands (no LEGO, Minecraft or Subway Surfers names or characters).
 
 ## 6. Eko City expansion
+- **Eko City page** (`eko-city.html`): head with `window.PL_WORLD='eko'`, p2 patched (`L=1250`, `SHORE` off), p3–p17 and `travel.js`, then `src/eko/e1_world.js` (geography, districts, bridges, roads, landmarks, spawn, physics hooks), `e2_build.js` (ground, water, roads, bridges, landmarks, buildings, chunk streaming, maps) and `e3_boot.js` (replaces p6b: boot, save, recovery, stubs for Port Lumen-only features). Eko City's static scenery uses 600 m Batcher cells; detailed buildings stream in 200 m chunks.
+- **Eko test hooks** (`window.__pl`, `world:'eko'`): `pose`, `walkTo`, `where`, `info` (draw calls, chunks, heap), `stats`, `meshes` (what is drawn), `pick`, `road`, `wet`, `hAt`, `bridge(i)`, `bld(i)`, `desk`, `dlg`, `travel`, `cash(v)`, `save`, `probe` (runs every per-frame update once and reports failures). Port Lumen also gained `travel`, `cash(v)`, `where`, `desk`.
 - The plan for Eko City, a second, Lagos-inspired world, is in `docs/EKO_CITY_PHASE1.md`. Progress is logged in `docs/EKO_CITY_PROGRESS.md`.
 - Rule: Port Lumen must keep working unchanged; Eko City is built as a separate page that shares the engine parts.
 

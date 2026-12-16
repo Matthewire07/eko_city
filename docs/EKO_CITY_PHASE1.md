@@ -120,7 +120,7 @@ Scale: about **2.4 km × 1.8 km** (roughly 15× Port Lumen's land area), split i
    │ PORT  AJEGUNLE   MAKOKO-like stilts ~~~~~~ │
    │ (cranes) -like   ~~~~~ LAGOON ~~~~~~~~~~~~ │
    │ MILE 2-like  ~~~~~ long LAGOON BRIDGE ~~~~ │  (Third Mainland-inspired,
-   │ ~~~~ channel ~~~~ ISLAND old market        │   about 1.1 km, elevated)
+   │ ~~~~ channel ~~~~ ISLAND old market        │   about 0.83 km as built in Phase 2, elevated)
    │                  (Balogun/Idumota-like)    │
    │          IKOYI-like ── VI-like towers ──── │  Island
    │          (compounds)   ATLANTIC-like       │

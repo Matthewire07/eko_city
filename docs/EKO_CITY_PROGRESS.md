@@ -508,3 +508,21 @@ Port Lumen (Low, 5 laps): heap 108–113 MB, geometries 760–761, textures 114,
 ### Not tested
 - **Real phones.** All numbers come from headless Chromium with software WebGL. Frame rates there say nothing about a phone, so none are claimed. Memory and draw-call counts carry over; timings only roughly.
 - Hours-long play. The longest run was about 10 minutes of continuous driving (two full laps of Eko City).
+
+## Conductor work (danfo)
+
+At any motor park, talk to the conductor and pick **Work as the conductor**, then a route. Code: `src/eko/e7_conductor.js`, with a small change in `e4_transport.js` so the driver pulls in to the kerb at a stop you call.
+
+- **Loading:** call passengers; people walk up and board. The danfo leaves when all 14 seats are full, or after 30 s with 6 or more, or after 60 s.
+- **On the road:** collect every fare. Some passengers pay with a big note, and you choose the change (right, too little, too much). A passenger who gets down before paying is a lost fare.
+- **Stops:** when someone wants to get down, tell the driver. If you don't, the driver misses the stop and the passenger complains. People waiting at stops board when the driver stops.
+- **Pay:** at the end you keep 40% of the fares, rounded to ₦50, plus tips. Fares are ₦300 + ₦200 per km. You can get down early and keep your share so far.
+- **Words:** the menus and prompts are plain English. The only Pidgin lines are ones already in the game (the park conductor's lines, the TR_CALLS shouts and "Owa o!"), so no new lines need your review.
+
+### Tested (headless browser)
+- Full shift from Isale Eko to Interchange (1.1 km): 5 boarded while loading, 4 change dialogs, a stop called and made, 3 boarded at the stop, fares ₦4,400, pay ₦1,750 + ₦400 tips. No errors.
+- Smoke test, Low budget (worst ajeg 136 draw calls, 343k triangles) and the fixed seeds are unchanged.
+
+### Not tested
+- Skipping a stop, a passenger getting down unpaid, and the "Get down (stop working)" path were not driven end to end.
+- Not tried on a phone.

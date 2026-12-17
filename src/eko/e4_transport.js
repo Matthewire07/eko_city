@@ -216,7 +216,7 @@ function trStep(ai,dt,others){
     const keep=ai.held; ai.e=nx.e; ai.dir=nx.dir; ai.s=ut?Math.max(0,old.len-ai.s):over; trLane(ai); ai.held=keep; ai.relS=RG.N[nd].R+ai.len/2+1; ai.stopAt=-1;
     if(ai.kind==='danfo'&&!ai.route&&RG.E[ai.e].len>45&&Math.random()<0.3) ai.stopAt=R1(14,RG.E[ai.e].len-20);   // informal stop to pick people up
     trChooseNext(ai); if(ut) break; }
-  const F=RG.E[ai.e]; rgPt(F,ai.dir,ai.s,ai.off+(ai.stopAt>=0&&!ai.route?Math.min(1.6,F.w/2-ai.off-1.2):0),ai.cur);
+  const F=RG.E[ai.e]; rgPt(F,ai.dir,ai.s,ai.off+(ai.stopAt>=0&&(!ai.route||ai.kerb)?Math.min(1.6,F.w/2-ai.off-1.2):0),ai.cur);
   ai.vis.lerp(ai.cur,1-Math.exp(-6*dt)); ai.vh=angLerp(ai.vh,Math.atan2(F.ux*ai.dir,F.uz*ai.dir),1-Math.exp(-5*dt));
   const sx=Math.sin(ai.vh)*2, sz=Math.cos(ai.vh)*2, hf=groundH(ai.vis.x+sx,ai.vis.z+sz), hb=groundH(ai.vis.x-sx,ai.vis.z-sz); ai.y=(hf+hb)/2; ai.pitch=-Math.atan2(hf-hb,4);
 }
@@ -335,13 +335,13 @@ function trParkDialog(P){ const D=TRP.wait[P.idx]; if(!D){ showToast('A danfo is
 function trRoute(P,Q){ const ok=E=>trAllowed('danfo',E)&&E.ok; const tgt=Q.E.a; let best=null;
   for(const [start,first] of [[P.E.b,{e:P.E.i,dir:1}],[P.E.a,{e:P.E.i,dir:-1}]]){ const p=rgPath(start,tgt,ok); if(!p) continue; const L=trPathLen(p)+(first.dir<0?40:0); if(!best||L<best.L) best={L,path:[first].concat(p,[{e:Q.E.i,dir:1}]),uturn:first.dir<0}; }
   return best; }
-function trDepart(P,Q,skip){ const R=trRoute(P,Q); const D=TRP.wait[P.idx]; if(!R||!D) return; TRP.wait[P.idx]=null; P.next=25;
+function trDepart(P,Q,skip,msg){ const R=trRoute(P,Q); const D=TRP.wait[P.idx]; if(!R||!D) return; TRP.wait[P.idx]=null; P.next=25;
   if(skip){ AIS.splice(AIS.indexOf(D),1); fade(()=>{ trAlightAt(Q,'Arrived: '+Q.name+' park'); },'You doze off in the danfo…'); return; }
   D.frozen=false; D.route={path:R.path,k:0}; D.e=P.E.i; D.dir=R.uturn?-1:1; D.s=R.uturn?E_len(P)-P.s:P.s; if(R.uturn){ D.route.k=0; } D.next=R.path[1]; D.v=0; D.vmax=13; trLane(D);
   D.dest=Q; D.onRouteEnd=null; TRF.list.push(D); D.ride=true;
   const lastK=R.path.length-1; D.onArrive=()=>{};
   D.stopEdge=lastK; D.stopS=Q.s; D.dwellFor=6;
-  trBoard(D,'Danfo to '+Q.name+'. Tap the button to shout "Owa o!" and get down at the next corner'); }
+  trBoard(D,msg||'Danfo to '+Q.name+'. Tap the button to shout "Owa o!" and get down at the next corner'); }
 function E_len(P){ return P.E.len; }
 function trBoard(b,msg){ closeDialog(); if(carry){ carry.awake=true; carry=null; } RIDE={kind:'bus',bus:b,eko:true,req:false}; av.p.g.visible=false; for(const k in keys) keys[k]=false; showToast(msg,2800); }
 function trAlightAt(Q,msg){ RIDE=null; hideHUD(); av.p.g.visible=true; rgPt(Q.E,1,Q.s+3,Q.E.w/2+1.3,_tp); av.x=_tp.x; av.z=_tp.z; av.y=footY(av.x,av.z); av.h=Q.ry-HP; snapAvatarCam(); showToast(msg,2000); }

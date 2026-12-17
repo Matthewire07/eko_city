@@ -10,7 +10,7 @@
 // =====================================================================
 const EPLAY={found:{},deliveries:0,trips:0,errands:0,goals:0,best:0,meals:0};
 const EPLAY_RT={d:0,err:0,counts:null};   // run-time only, not saved
-function ekoPlayRestore(p){ if(!p||typeof p!=='object') return; for(const k of ['deliveries','trips','errands','goals','best','meals','cnd']) if(typeof p[k]==='number') EPLAY[k]=p[k];
+function ekoPlayRestore(p){ if(!p||typeof p!=='object') return; for(const k of ['deliveries','trips','errands','goals','best','meals','cnd','ws']) if(typeof p[k]==='number') EPLAY[k]=p[k];
   if(p.found&&typeof p.found==='object') for(const k in p.found) EPLAY.found[k]=1; }
 let OKW=null;   // okada work in progress
 function okwSaveGuard(fn){ if(!OKW) return fn(); const c=state.car; state.car=OKW.prev; try{ return fn(); } finally{ state.car=c; } }   // a hired okada is never saved as your vehicle
@@ -36,7 +36,7 @@ function stallMenu(it){ const h=tod*24, k=mdlHash(it.x,it.z);
 
 // ---------- mechanics ----------
 function fixCar(price){ return ()=>{ if(carHP>=100&&!player.wrecked){ showToast('Nothing to fix',1400); return; } if(spend(price)){ carHP=100; player.wrecked=false; sfx.cp(); showToast('Fixed. Good as new.',1600); } }; }
-{ const _im=impact; impact=function(h){ const w=player.wrecked; _im(h); if(!w&&player.wrecked) showToast('Your car is wrecked. Any mechanic yard (the open sheds on the mainland) can fix it.',3000); }; }
+{ const _im=impact; impact=function(h){ const w=player.wrecked; _im(h); if(!w&&player.wrecked) showToast('Your car is wrecked. Any mechanic yard (the open sheds on the mainland) or mechanic workshop can fix it.',3000); }; }
 
 // ---------- discovery ----------
 const EKO_PLACES=()=>DISTRICTS.map(d=>d.name).concat(LANDMARKS.map(l=>l.n));

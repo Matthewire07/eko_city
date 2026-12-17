@@ -31,7 +31,9 @@ const PL_HAND=[['PURE WATER SOLD HERE','#ffffff','#c8102e'],['VULCANIZER','#f4d0
 // signs that only Phase 5 places (viewing centres). They go after PL_HAND in the atlas so the seeded sign picks,
 // which choose from PL_HAND.length, do not change. The clubs are made up.
 const PL_HAND_X=[['BABA TEE VIEWING CENTRE','#1a3a7a','#ffffff'],['LAGOON UTD vs MAINLAND FC · N300','#f4d03f','#1a1a1a'],
-  ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0'],['AJEG COMMUNITY PITCH','#1f6b3a','#ffffff']];
+  ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0'],['AJEG COMMUNITY PITCH','#1f6b3a','#ffffff'],
+  // walk-in workshops (e8_workshops.js): these four stay last
+  ['AUTO MECHANIC · PANEL BEATER','#1a1a1a','#f4d03f'],['FASHION DESIGNER · TAILORING','#ffffff','#8e2a6b'],['FURNITURE WORKS · CARPENTER','#7a4a26','#ffe9b0'],['WELDING & IRON GATES','#2e5f8a','#ffffff']];
 const PL_HAND_ALL=PL_HAND.concat(PL_HAND_X);
 const PL_WALL=['THIS HOUSE IS NOT FOR SALE','POST NO BILL','NO PARKING','THIS HOUSE IS NOT FOR SALE · BEWARE'];
 function plHandAtlas(){ const n=PL_HAND_ALL.length, c=mkC(512,96*n), g=c.getContext('2d');
@@ -193,7 +195,7 @@ function plPlot(d,R,a,b,zf,s,pd){ const W=b-a, cx=(a+b)/2, P={a,b,zf,s,pd,items:
     rust:PP(PL_RUST),patch:PP(PL_RUST),tanks:roof==='flat'?Math.floor(PR(type==='office'?0:1,3.99)):0,unfinished:low&&(type==='four'&&PC(0.5)||type==='flats'&&PC(0.15)),
     balcony:(type==='flats'||type==='four')&&PC(0.5)||type==='old'&&PC(0.35),ac:[],skirt:PP(['#8a6650','#93705a','#7e6050']),dish:PC(0.2)};
   for(let f=0;f<floors;f++) if(PC(type==='office'?0.8:0.6)) pl.ac.push([PR(-0.4,0.4),f]);
-  EB.push({x:bx,z:bz,w:bw,d:bd,h,mat,c,st:d.style,tank:false,k:chunkKey(bx,bz),pilot:pl}); addBlocker(bx-bw/2,bz-bd/2,bx+bw/2,bz+bd/2,h+3);
+  EB.push({x:bx,z:bz,w:bw,d:bd,h,mat,c,st:d.style,tank:false,k:chunkKey(bx,bz),pilot:pl}); P.eb=EB[EB.length-1]; addBlocker(bx-bw/2,bz-bd/2,bx+bw/2,bz+bd/2,h+3);
   if(stair) blockerC(bx+stair*(bw/2+0.65),bz,1.3,bd,h);
   // compound wall with a shut metal gate
   if(walled){ const wz=zf+s*0.9, gw=3.6, gx=PR(a+2.4,b-2.4-gw)+gw/2, wh=PR(2.0,2.5), wc=PC(0.4)?'#a7a198':PP(PL_PAINT), gc=PP(PL_GATE), sideTo=bz-s*bd/2;

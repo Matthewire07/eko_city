@@ -35,6 +35,6 @@ eh = sub(eh, '<h1>Port Lumen</h1><p id="loadTxt">Building the city…</p>', '<h1
 # Eko City's map is far larger than Port Lumen's: widen the layout limits the shared code clamps to
 p2 = sub(read('p2.js'), 'const L=(N+0.5)*P+ROAD/2;', 'const L=1250;')
 p2 = sub(p2, 'const SHORE=L+46;', 'const SHORE=1e5;')
-eko = ''.join([eh, read('assets.html'), read('carassets.html'), read('rideassets.html'), read('propassets.html'), read('animalassets.html'), read('folkassets.html'), '<script>\n', p2] + [read(f) for f in ENGINE[1:]] + [read('eko/' + f) for f in ['e1_world.js', 'e2_build.js', 'e2b_look.js', 'e2c_streets.js', 'e4_transport.js']] + [read(f) for f in SYS] + [read('eko/e5_life.js'), read('eko/e6_play.js'), read('eko/e7_conductor.js'), read('eko/e3_boot.js')])
+eko = ''.join([eh, read('assets.html'), read('carassets.html'), read('rideassets.html'), read('propassets.html'), read('animalassets.html'), read('folkassets.html'), '<script>\n', p2] + [read(f) for f in ENGINE[1:]] + [read('eko/' + f) for f in ['e1_world.js', 'e2_build.js', 'e2b_look.js', 'e2c_streets.js', 'e4_transport.js']] + [read(f) for f in SYS] + [read('eko/e5_life.js'), read('eko/e6_play.js'), read('eko/e7_conductor.js'), read('eko/e8_workshops.js'), read('eko/e3_boot.js')])
 write('eko-city.html', eko, 'check-eko.js')
 print('built port-lumen.html (%d KB) and eko-city.html (%d KB)' % (len(pl.encode()) // 1024, len(eko.encode()) // 1024))

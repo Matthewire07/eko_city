@@ -526,3 +526,33 @@ At any motor park, talk to the conductor and pick **Work as the conductor**, the
 ### Not tested
 - Skipping a stop, a passenger getting down unpaid, and the "Get down (stop working)" path were not driven end to end.
 - Not tried on a phone.
+
+## Walk-in workshops
+
+Workshop buildings in the workshop districts now have an open doorway with a painted sign, and you can walk in. Code: `src/eko/e8_workshops.js`.
+
+- **Four trades**, picked per building with `mdlHash` (the layout's random numbers are unchanged):
+  - mechanic (92 buildings);
+  - tailor (39);
+  - carpenter (48);
+  - welder (44).
+  Each trade has one room, built once in the interior zone like Port Lumen's shops. Every building of that trade opens into it, and you come back out at the door you used.
+- **Inside:** talk to the master.
+  - **Help out:** 5 fetch-and-carry jobs around the room, for example bringing a tyre to the car or taking the cut pieces to the sewing machines. A ring marks where to go. Each job pays ₦1,500, plus ₦500 if done within 15 s. Leaving the room ends the shift, and you're paid for the jobs you finished.
+  - **Mechanic:** fixes your car for ₦40,000 if it is damaged and parked outside (within 40 m).
+  - **Tailor:** sews you an outfit. This uses the existing outfit list and prices.
+- **Hours:** open from 7:00 to 20:00.
+- **Signs:** AUTO MECHANIC · PANEL BEATER, FASHION DESIGNER · TAILORING, FURNITURE WORKS · CARPENTER, WELDING & IRON GATES.
+- **Words for you to check:** item names in the jobs (Ankara, buba, kaftan, brake pads, fan belt, gate frame and so on). Menus are plain English and no character speech was added.
+- **Fix found on the way:** `addInter` stored a copy of each interaction, so the roadside hawker's "Buy from the hawker" prompt stayed at the map origin and never appeared. It now keeps the object itself (`src/p7.js`), so the hawker prompt follows the hawker.
+
+### Tested (headless browser)
+- All four rooms: entered from a real door, a full 5-job shift completed (₦10,000 each, all quick because the walk was a teleport), then left back to the street. Closed at night. Tailor menu lists outfits. No errors.
+- Smoke test (both cities), Low budget (worst ajeg 136 draw calls, 341k triangles) and the fixed seeds are unchanged.
+
+### Not tested
+- Walking the jobs by hand (positions were teleported), and the mechanic fix with a damaged car outside.
+- The hawker prompt on screen after the fix.
+- Not tried on a phone.
+
+Screenshots: `docs/workshop_shots/door.png`, `docs/workshop_shots/welder_job.png`.

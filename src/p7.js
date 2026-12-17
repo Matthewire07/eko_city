@@ -196,7 +196,8 @@ function onLanded(t){ if(typeof stuntCheck==='function') stuntCheck(t); if(t>0.9
 
 // ---------- interactables ----------
 const INTER=[]; let curInter=null;
-const addInter=o=>{ INTER.push(Object.assign({where:'out',mode:'foot',r:2},o)); };
+// keeps the object itself, so code that moves an interaction (the hawker, a workshop job) moves the live one
+const addInter=o=>{ if(o.where===undefined) o.where='out'; if(o.mode===undefined) o.mode='foot'; if(o.r===undefined) o.r=2; INTER.push(o); };
 const CAR_INTER={label:()=>'Get in car',act:()=>startEnter()}, EXIT_INTER={label:()=>'Get out',act:()=>exitCar()};
 function nearestPed(){ let best=null,bd=2.3; for(const p of PEDS){ if(p.x==null) continue; const d=Math.hypot(p.x-av.x,p.z-av.z); if(d<bd&&Math.abs(av.y-SW)<1){ bd=d; best=p; } } return best; }
 function updateInteract(){

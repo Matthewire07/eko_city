@@ -193,6 +193,7 @@ function drawMinimap(){
   g.fillStyle='#ffcc33'; for(const co of COINS){ if(co.got) continue; const [a,b]=toS(co.x,co.z); if((a-R)**2+(b-R)**2<(R-3)**2){ g.beginPath(); g.arc(a,b,3,0,TAU); g.fill(); } }
   if(ring.visible){ const p=RACE_PTS[race.idx]; let [a,b]=toS(p[0],p[1]); const dx=a-R, dy=b-R, dd=Math.hypot(dx,dy); if(dd>R-12){ a=R+dx/dd*(R-12); b=R+dy/dd*(R-12); }
     g.fillStyle='#ffd34d'; g.strokeStyle='#1b1b1b'; g.lineWidth=3; g.beginPath(); g.arc(a,b,8,0,TAU); g.fill(); g.stroke(); }
+  if(typeof gpsDrawMini==='function') gpsDrawMini(g,toS,R);   // the GPS route (sys/s4_gps.js)
   drawMapIcons(g,toS,R);
   if(onFoot){ const [a,b]=toS(pos.x,pos.z); if((a-R)**2+(b-R)**2<(R-6)**2){ g.fillStyle='#ffd34d'; g.strokeStyle='#1b1b1b'; g.lineWidth=2; g.fillRect(a-5,b-5,10,10); g.strokeRect(a-5,b-5,10,10); } }
   g.fillStyle='#ff4d3a'; g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.moveTo(R,R-11); g.lineTo(R+8,R+8); g.lineTo(R,R+3); g.lineTo(R-8,R+8); g.closePath(); g.fill(); g.stroke();

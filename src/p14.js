@@ -91,6 +91,7 @@ function drawBigMap(){ const c=$('bmC'), r=c.getBoundingClientRect(), dpr=Math.m
   const z=MAPV.zoom, toS=(x,zz)=>[W2/2+(x-MAPV.cx)*z,H2/2+(zz-MAPV.cz)*z];
   const [ox,oy]=toS(MAP.minX,MAP.minZ); g.imageSmoothingEnabled=true; g.drawImage(MAP.c,ox,oy,MAP.c.width/MAP.s*z,MAP.c.height/MAP.s*z);
   const icon=(x,zz,col,t,s=11)=>{ const [a,b]=toS(x,zz); g.fillStyle=col; g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.arc(a,b,s,0,TAU); g.fill(); g.stroke(); g.fillStyle='#fff'; g.font=`700 ${s+2}px "Chakra Petch",sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,a,b+1); };
+  if(typeof gpsDrawBig==='function') gpsDrawBig(g,toS);   // the GPS route (sys/s4_gps.js)
   for(const k in SHOP_DOORS) icon(SHOP_DOORS[k].x,SHOP_DOORS[k].z,SHOP_INFO[k].col,SHOP_INFO[k].ic);
   for(const n of NPCS) if(n.bang) icon(n.x,n.z,'#d4a017','!');
   for(const e of EGGS) if(state.eggs.includes(e.id)) icon(e.x,e.z,'#7b5cff','?',8);

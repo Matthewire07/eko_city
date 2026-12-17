@@ -13,7 +13,7 @@ d = os.path.join(root, 'src') + '/'
 read = lambda f: open(d + f).read()
 
 p1 = read('p1.html'); head = p1.rstrip()[:-len('<script>')]
-SYS = ['sys/s1_vehicles.js', 'sys/s2_police.js', 'sys/s3_people.js']
+SYS = ['sys/s1_vehicles.js', 'sys/s2_police.js', 'sys/s3_people.js', 'sys/s4_gps.js']
 ENGINE = ['p2.js','p3.js','p4.js','p5.js','p6a.js','p7.js','p8.js','p9.js','p10.js','p11.js','p12.js','p13.js','p14.js','p15.js','p16.js','p17.js','p18_rides.js','p19_animals.js','travel.js']
 
 def write(name, s, check):

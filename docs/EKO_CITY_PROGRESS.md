@@ -454,3 +454,20 @@ Screenshots: `docs/phase6_shots/okada_passenger.png`, `docs/phase6_shots/pitch_c
 ### Not done yet in Phase 6
 - Walking into workshops, and dialogue with vendors (waits for your review of lines).
 - Danfo conductor work, and errands in other markets.
+
+## GPS route to your waypoint or job (both cities)
+`src/sys/s4_gps.js`, included in both Port Lumen and Eko City.
+- When you tap a place on the big map, or take a job or errand, the **route along the roads** is drawn on the minimap and the big map, the way a sat-nav does.
+  - **Cyan** is for a waypoint you set; **gold** is for a job.
+  - The last stretch, from the nearest road to the place itself (the pier, a compound, a market stall), is a straight line.
+- A label under the minimap shows the **distance left and the destination** (for example "◆ 1.8 km · Isale Market"). The big map's info bar shows the same.
+- **Routing:**
+  - The route is worked out with A* on the city's road network: Eko's road graph (bridges included, main roads slightly preferred), and Port Lumen's street grid.
+  - It is worked out again as you move, so a wrong turn gives you a new route. Each route takes under 1 ms to work out.
+  - If no road joins the two points, the line goes straight to the target.
+- No route is drawn during races (the race shows its own checkpoints) or indoors. Clearing the waypoint hides the label.
+- **Tested:**
+  - Eko: Mushin to Isale Market, 1.8 km by road through the Interchange and over Carter Bridge, against 1.3 km in a straight line. The distance went down as the player moved.
+  - Port Lumen: Maple Heights to the pier.
+  - No errors; both fingerprints unchanged.
+  - Screenshots in `docs/gps_shots/`.

@@ -18,17 +18,17 @@ function okwSaveGuard(fn){ if(!OKW) return fn(); const c=state.car; state.car=OK
 // ---------- eating ----------
 function ekoEat(hp,st,buff,msg){ return ()=>{ HPS.hp=Math.min(100,HPS.hp+hp); av.st=Math.min(1,av.st+st); if(buff) av.buff=Math.max(av.buff||0,buff); if(typeof updateHealthHUD==='function') updateHealthHUD(); showToast(msg,1800); }; }
 const EF={
-  water:['Pure water',1,ekoEat(5,0.3,0,'Cold pure water. That’s better.')], zobo:['Zobo',2,ekoEat(6,0.4,0,'Zobo: cold and sweet')], malt:['Malt drink',2,ekoEat(6,0.5,0,'A cold malt')],
-  chapman:['Chapman',3,ekoEat(8,0.6,0,'Chapman, with ice')], gala:['Gala',2,ekoEat(10,0.4,0,'Gala: still warm')], chips:['Plantain chips',2,ekoEat(8,0.4,0,'Plantain chips')],
-  puff:['Puff-puff',2,ekoEat(10,0.5,0,'Puff-puff, hot from the oil')], boli:['Boli and groundnut',3,ekoEat(15,0.6,0,'Roasted plantain and groundnut')],
-  bread:['Agege bread',2,ekoEat(12,0.5,0,'Soft Agege bread')], agoyin:['Bread and ewa agoyin',4,ekoEat(25,0.8,0,'Bread and ewa agoyin. Filling.')], biscuit:['Biscuits',1,ekoEat(4,0.2,0,'Biscuits')],
-  suya:['Suya',5,ekoEat(25,0.8,60,'Suya with yaji and onions. You can run for longer.')], kilishi:['Kilishi',4,ekoEat(18,0.6,0,'Kilishi')],
-  para:['Paracetamol',3,ekoEat(25,0,0,'Paracetamol: +25 health')], aid:['First aid kit',15,ekoEat(100,0.5,0,'Patched up: full health')]};
+  water:['Pure water',NGN(100),ekoEat(5,0.3,0,'Cold pure water. That’s better.')], zobo:['Zobo',NGN(300),ekoEat(6,0.4,0,'Zobo: cold and sweet')], malt:['Malt drink',NGN(700),ekoEat(6,0.5,0,'A cold malt')],
+  chapman:['Chapman',NGN(1500),ekoEat(8,0.6,0,'Chapman, with ice')], gala:['Gala',NGN(300),ekoEat(10,0.4,0,'Gala: still warm')], chips:['Plantain chips',NGN(300),ekoEat(8,0.4,0,'Plantain chips')],
+  puff:['Puff-puff',NGN(300),ekoEat(10,0.5,0,'Puff-puff, hot from the oil')], boli:['Boli and groundnut',NGN(1000),ekoEat(15,0.6,0,'Roasted plantain and groundnut')],
+  bread:['Agege bread',NGN(1000),ekoEat(12,0.5,0,'Soft Agege bread')], agoyin:['Bread and ewa agoyin',NGN(1500),ekoEat(25,0.8,0,'Bread and ewa agoyin. Filling.')], biscuit:['Biscuits',NGN(200),ekoEat(4,0.2,0,'Biscuits')],
+  suya:['Suya',NGN(2000),ekoEat(25,0.8,60,'Suya with yaji and onions. You can run for longer.')], kilishi:['Kilishi',NGN(2500),ekoEat(18,0.6,0,'Kilishi')],
+  para:['Paracetamol',NGN(500),ekoEat(25,0,0,'Paracetamol: +25 health')], aid:['First aid kit',NGN(10000),ekoEat(100,0.5,0,'Patched up: full health')]};
 const efMenu=keys=>keys.map(k=>EF[k]);
 // a sit-down meal at a buka: time passes, full health and stamina, and you can run for longer
 function ekoMeal(name){ return ()=>{ closeDialog(); tod=(tod+25/1440)%1; HPS.hp=100; av.st=1; av.buff=Math.max(av.buff||0,180); EPLAY.meals++; if(typeof updateHealthHUD==='function') updateHealthHUD(); sfx.cp(); showToast(name+'. Full health, and you can run for longer.',2600); saveSoon(); }; }
 function bukaMenu(name){ openDialog(name,'Sit down and eat, or take food out for delivery.',[
-  ...[['Amala, ewedu and gbegiri',6],['Eba and egusi',6],['Jollof rice and chicken',8],['Pounded yam and efo riro',8]].map(([n,p])=>({label:n,price:p,act:()=>{ if(spend(p)) ekoMeal(n)(); }})),
+  ...[['Amala, ewedu and gbegiri',2500],['Eba and egusi',2500],['Jollof rice and chicken',4000],['Pounded yam and efo riro',3500]].map(([n,p])=>(p=NGN(p),{label:n,price:p,act:()=>{ if(spend(p)) ekoMeal(n)(); }})),
   {label:'Take a delivery job',act:startDelivery},{label:'Nothing, thanks',act:closeDialog}]); }
 function stallMenu(it){ const h=tod*24, k=mdlHash(it.x,it.z);
   if(k<0.35&&(h>=18||h<1)) return food('Suya spot',efMenu(['suya','kilishi','malt']));
@@ -42,7 +42,7 @@ function fixCar(price){ return ()=>{ if(carHP>=100&&!player.wrecked){ showToast(
 const EKO_PLACES=()=>DISTRICTS.map(d=>d.name).concat(LANDMARKS.map(l=>l.n));
 function ekoPlaceAt(x,z){ for(const l of LANDMARKS) if(Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<l.d/2) return l.n; const d=districtAt(x,z); return d?d.name:null; }
 function discoverTick(){ if(indoor) return; const names=[]; const l=LANDMARKS.find(l=>Math.abs(FX-l.x)<l.w/2&&Math.abs(FZ-l.z)<l.d/2), d=districtAt(FX,FZ); if(d) names.push(d.name); if(l) names.push(l.n);
-  for(const n of names) if(!EPLAY.found[n]){ EPLAY.found[n]=1; const N=EKO_PLACES().length, k=Object.keys(EPLAY.found).length; sfx.cp(); addCash(10,'Discovered: '+n+' ('+k+'/'+N+')'); } }
+  for(const n of names) if(!EPLAY.found[n]){ EPLAY.found[n]=1; const N=EKO_PLACES().length, k=Object.keys(EPLAY.found).length; sfx.cp(); addCash(NGN(5000),'Discovered: '+n+' ('+k+'/'+N+')'); } }
 
 // ---------- deliveries (from the bukas) ----------
 function okadaOK(x,z){ const d=districtAt(x,z); if(!d||['isale','ikoyi','vi','lekki','airport'].includes(d.id)) return false; return !bridgeAt(x,z)&&!isWater(x,z); }   // mainland, off the bridges
@@ -51,12 +51,12 @@ function pavementSpot(nx,nz,dmin,dmax,ok){ for(let k=0;k<60;k++){ const E=RG.E[M
     if(d<dmin||d>dmax||(ok&&!ok(p.x,p.z))||!ekoPedFree(p.x,p.z)) continue; const c=rgPt(E,1,s,0,{x:0,z:0}); return {x:p.x,z:p.z,h:Math.atan2(c.x-p.x,c.z-p.z)}; }
   return null; }
 function startDelivery(){ if(busy()) return; const p=pavementSpot(FX,FZ,150,450,okadaOK)||pavementSpot(FX,FZ,100,600); if(!p){ showToast('No orders right now',1600); return; }
-  const d=Math.hypot(p.x-FX,p.z-FZ); EDEL={x:p.x,z:p.z}; startJob('Food delivery',p.x,p.z,Math.round((d*0.08+12)),Math.round(clamp(d/9+40,60,140))); }
+  const d=Math.hypot(p.x-FX,p.z-FZ); EDEL={x:p.x,z:p.z}; startJob('Food delivery',p.x,p.z,NGN(Math.round((3000+d*8)/100)*100),Math.round(clamp(d/9+40,60,140))); }
 let EDEL=null;
 { const _um=updateMission; updateMission=function(dt){ const m=mission; _um(dt); if(m&&!mission&&EDEL&&m.title==='Food delivery'){ if(Math.hypot(m.x-FX,m.z-FZ)<7) EPLAY.deliveries++; EDEL=null; } }; }
 
 // ---------- okada work ----------
-function okwStart(P){ if(busy()) return; if(!onFoot){ showToast('Get off first',1400); return; } if(!spend(5)) return; closeDialog();
+function okwStart(P){ if(busy()) return; if(!onFoot){ showToast('Get off first',1400); return; } if(!spend(NGN(3000))) return; closeDialog();
   OKW={prev:player.type,prevColor:player.color,park:P.name,stage:'board',pax:null,dest:null,earn:0,trips:0,t:0};
   setVehicle('bike','#b03a2e'); const r=nearestRoad(av.x,av.z)||{x:av.x,z:av.z,h:av.h}; pos.x=r.x; pos.z=r.z; heading=r.h; y=0; if(typeof vel!=='undefined'&&vel.set) vel.set(0,0,0); carHP=100; player.wrecked=false; syncCar();
   setWaypoint(pos.x,pos.z,'Your okada',true); showToast('Your okada is by the road. Get on, then pick up passengers. No expressways, bridges or the island.',3600); }
@@ -79,26 +79,27 @@ function okwTick(dt){ const O=OKW; if(!O) return; O.t+=dt; const onOkada=!onFoot
       d.label=ekoPlaceAt(d.x,d.z)||'the stop'; O.dest=d; O.d0=Math.hypot(d.x-pos.x,d.z-pos.z); O.t0=O.t; O.stage='ride'; setWaypoint(d.x,d.z,d.label,true); showToast('Passenger on. Take them to '+d.label+'.',2200); } return; }
   if(O.stage==='ride'){ if(X.P.g.parent===player.body){ try{ chRest(X.P); X.P.anim(0,dt); if(!chSeat(X.P,SEATS.hondaPax)) X.P.g.position.set(0,0.4,-0.7); }catch(e){ X.P.g.position.set(0,0.4,-0.7); } }
     if(!onOkada) return;
-    if(Math.hypot(O.dest.x-pos.x,O.dest.z-pos.z)<7&&speedAbs<2.5){ const fare=Math.round(6+O.d0*0.03), quick=O.t-O.t0<O.d0/9+20, tip=quick?3:0;
+    if(Math.hypot(O.dest.x-pos.x,O.dest.z-pos.z)<7&&speedAbs<2.5){ const fare=NGN(Math.round((500+O.d0*3)/100)*100), quick=O.t-O.t0<O.d0/9+20, tip=quick?NGN(500):0;
       okwDropPax(true); O.earn+=fare+tip; O.trips++; EPLAY.trips++; addCash(fare+tip,tip?'Fare and a tip':'Fare'); clearWaypoint(); O.stage='find'; saveSoon(); } } }
 
 // ---------- market errands ----------
-const ERR_GOODS={'Isale Market':[['ankara fabric',15],['lace',20],['thread and buttons',3],['a bag of rice',25],['palm oil',8],['crayfish',6],['tomatoes',5],['scotch bonnet pepper',3]],
-  'Oyingbo Market':[['tomatoes',5],['onions',3],['scotch bonnet pepper',3],['yam',7],['garri',6],['palm oil',8],['plantain',4],['smoked fish',9]]};
+// prices in naira
+const ERR_GOODS={'Isale Market':[['ankara fabric',15000],['lace',25000],['thread and buttons',1500],['a bag of rice',20000],['palm oil',3000],['crayfish',2000],['tomatoes',2000],['scotch bonnet pepper',1000]],
+  'Oyingbo Market':[['tomatoes',2000],['onions',1500],['scotch bonnet pepper',1000],['yam',4000],['garri',3000],['palm oil',3000],['plantain',2000],['smoked fish',5000]]};
 const ERR_GIVER={'Isale Market':'Mama Titi','Oyingbo Market':'Mama Ngozi'};
 let ERR=null; const ERR_NPC={};
 function errGiverSpot(m){ const L=LANDMARKS.find(l=>l.n===m); return L?{x:L.x,z:L.z+L.d/2-2,h:0}:null; }
 function errStart(m){ if(busy()) return; if(ERR){ showToast('Finish the shopping you already have',1600); return; } closeDialog();
   const sheds=EKO_MSHEDS.filter(s=>s.m===m); if(sheds.length<3){ showToast('The market is quiet today',1600); return; }
   const G=ERR_GOODS[m].slice().sort(()=>Math.random()-0.5).slice(0,3), used=new Set();
-  ERR={m,items:G.map(([n,p])=>{ let s; do{ s=sheds[Math.floor(Math.random()*sheds.length)]; } while(used.has(s)&&used.size<sheds.length); used.add(s); return {n,p,s}; }),i:0};
+  ERR={m,items:G.map(([n,p])=>{ let s; do{ s=sheds[Math.floor(Math.random()*sheds.length)]; } while(used.has(s)&&used.size<sheds.length); used.add(s); return {n,p:NGN(p),s}; }),i:0};
   errMark(); showToast('Errand for '+ERR_GIVER[m]+': '+ERR.items.map(q=>q.n).join(', ')+'.',3200); }
 function errMark(){ const q=ERR.items[ERR.i]; if(q){ setWaypoint(q.s.x,q.s.z+q.s.d/2+0.8,q.n,true); ERR_BUY.x=q.s.x; ERR_BUY.z=q.s.z+q.s.d/2+0.8; } else { const g=errGiverSpot(ERR.m); setWaypoint(g.x,g.z,ERR_GIVER[ERR.m],true); } }
 const ERR_BUY={x:0,z:0,r:3.2,label:()=>{ const q=ERR&&ERR.items[ERR.i]; return q?'Buy '+q.n+', '+money(q.p):''; },cond:()=>!!(ERR&&ERR.items[ERR.i]),act:()=>{ const q=ERR.items[ERR.i]; if(spend(q.p)){ ERR.i++; showToast('Bought '+q.n+(ERR.items[ERR.i]?'. Next: '+ERR.items[ERR.i].n:'. Take it all back to '+ERR_GIVER[ERR.m]),2200); errMark(); } }};
 function errGiverInter(m){ const g=errGiverSpot(m); if(!g) return; addInter({x:g.x,z:g.z,r:2.6,label:()=>ERR&&ERR.m===m&&ERR.i>=ERR.items.length?'Hand over the shopping':'Talk to '+ERR_GIVER[m],cond:()=>onFoot,act:()=>{
-    if(ERR&&ERR.m===m&&ERR.i>=ERR.items.length){ const cost=ERR.items.reduce((s,q)=>s+q.p,0); ERR=null; clearWaypoint(); EPLAY.errands++; sfx.cp(); addCash(cost+30,'Errand done: paid back, plus'); saveSoon(); return; }
+    if(ERR&&ERR.m===m&&ERR.i>=ERR.items.length){ const cost=ERR.items.reduce((s,q)=>s+q.p,0); ERR=null; clearWaypoint(); EPLAY.errands++; sfx.cp(); addCash(cost+NGN(5000),'Errand done: paid back, plus'); saveSoon(); return; }
     if(ERR&&ERR.m===m){ showToast('Still to buy: '+ERR.items.slice(ERR.i).map(q=>q.n).join(', '),2200); return; }
-    openDialog(ERR_GIVER[m]+'’s errand','Buy three things for her in '+m+' and bring them back. You pay at the stalls; she pays you back, plus $30.',[{label:'Do the errand',act:()=>errStart(m)},{label:'Not now',act:closeDialog}]); }}); }
+    openDialog(ERR_GIVER[m]+'’s errand','Buy three things for her in '+m+' and bring them back. You pay at the stalls; she pays you back, plus '+money(NGN(5000))+'.',[{label:'Do the errand',act:()=>errStart(m)},{label:'Not now',act:closeDialog}]); }}); }
 function errNpcTick(){ for(const m in ERR_GIVER){ const g=errGiverSpot(m); if(!g) continue; const d=Math.hypot(g.x-FX,g.z-FZ); let N=ERR_NPC[m];
     if(d<70&&!indoor&&!N){ const P=makePerson({model:m==='Isale Market'?'w_formal':'w_casual',tone:m==='Isale Market'?'#5c3820':'#7b4a2c'}); if(P.inst&&P.inst.mesh) P.inst.mesh.castShadow=false; P.g.position.set(g.x,0,g.z); P.g.rotation.y=Math.PI; scene.add(P.g); ERR_NPC[m]=N={P}; }
     else if(N&&(d>90||indoor)){ scene.remove(N.P.g); delete ERR_NPC[m]; N=null; }
@@ -137,7 +138,7 @@ function pitchReset(lx,lz){ const b=PITCH.ball; b.x=lx; b.z=lz; b.y=0.11; b.vx=b
 function pitchGame(){ if(busy()) return; closeDialog(); if(!PITCH.keeper){ const P=makePerson({model:'m_casual_2',tone:'#4a2c1a'}); scene.add(P.g); PITCH.keeper={P,z:0}; }
   PITCH.game={t:60,goals:0,shots:0}; pitchReset(PITCH.L/2-11,(Math.random()-0.5)*8); showToast('60 seconds. Run into the ball to shoot; run harder for a stronger shot.',2600); }
 function pitchEnd(){ const G=PITCH.game; PITCH.game=null; $('race').style.display='none'; if(PITCH.keeper){ scene.remove(PITCH.keeper.P.g); PITCH.keeper=null; }
-  const best=G.goals>EPLAY.best; if(best) EPLAY.best=G.goals; EPLAY.goals+=G.goals; if(G.goals) addCash(G.goals*5,G.goals+' goal'+(G.goals===1?'':'s')+(best?', a new best':'')); else showToast('No goals this time',1800); saveSoon(); pitchReset(0,0); }
+  const best=G.goals>EPLAY.best; if(best) EPLAY.best=G.goals; EPLAY.goals+=G.goals; if(G.goals) addCash(G.goals*NGN(2000),G.goals+' goal'+(G.goals===1?'':'s')+(best?', a new best':'')); else showToast('No goals this time',1800); saveSoon(); pitchReset(0,0); }
 function pitchGoal(end){ const G=PITCH.game; sfx.cp(); if(G&&end>0){ G.goals++; showToast('Goal! '+G.goals,1000); } else showToast('Goal!',1000); EPLAY.goals+=G?0:1; PITCH.rest=1.3; PITCH.after=G?'spot':'centre'; }
 function pitchTick(dt){ if(!PITCH.ok) return; const d=Math.hypot(PITCH.x-FX,PITCH.z-FZ); if(d>90||indoor){ if(PITCH.mesh) PITCH.mesh.visible=false; if(PITCH.game&&d>90) pitchEnd(); return; }
   pitchInit(); const b=PITCH.ball, {L,W}=PITCH, G=PITCH.game; PITCH.mesh.visible=true; PITCH.cd-=dt;
@@ -172,17 +173,17 @@ function ekoPlayInit(){ if(EPLAY_INIT||!TRP.parks.length) return; EPLAY_INIT=tru
       else if(it.sign===0){ addInter({x:fx,z:fz,r:2.6,label:()=>'Buy drinks',act:()=>food('Drinks',efMenu(['water','zobo','malt','chapman']))}); n.shop++; }
       else if(it.sign===3){ addInter({x:fx,z:fz,r:2.6,label:()=>'Buy provisions',act:()=>food('Provisions',efMenu(['bread','agoyin','biscuit','malt','water']))}); n.shop++; }
       else if(it.sign===6){ addInter({x:fx,z:fz,r:2.6,label:()=>'Buy medicine',act:()=>food('Patent medicine store',efMenu(['para','aid']))}); n.shop++; }
-      else if(it.sign===1){ addInter({x:fx,z:it.z-s*3.2,r:4.5,mode:'car',label:()=>'Fix the car, $40',cond:()=>speedAbs<2&&(carHP<100||player.wrecked),act:fixCar(40)}); n.mech++; } }
-    else if(it.k==='shed'){ addInter({x:it.x,z:it.z-s*3.5,r:6,mode:'car',label:()=>'Fix the car at the yard, $60',cond:()=>speedAbs<2&&(carHP<100||player.wrecked),act:fixCar(60)}); n.mech++; } }
-  for(const v of EKO_VC){ const [x,z]=vcAt(v,0,v.D/2+0.6); addInter({x,z,r:3,label:()=>'Watch the match, $2',act:()=>{ if(!spend(2)) return; const T2=PL_HAND_X[v.match-PL_HAND.length][0].split(' · ')[0].split(' vs '), a=Math.floor(Math.random()*4), b=Math.floor(Math.random()*3);
+      else if(it.sign===1){ addInter({x:fx,z:it.z-s*3.2,r:4.5,mode:'car',label:()=>'Fix the car, '+money(NGN(20000)),cond:()=>speedAbs<2&&(carHP<100||player.wrecked),act:fixCar(NGN(20000))}); n.mech++; } }
+    else if(it.k==='shed'){ addInter({x:it.x,z:it.z-s*3.5,r:6,mode:'car',label:()=>'Fix the car at the yard, '+money(NGN(50000)),cond:()=>speedAbs<2&&(carHP<100||player.wrecked),act:fixCar(NGN(50000))}); n.mech++; } }
+  for(const v of EKO_VC){ const [x,z]=vcAt(v,0,v.D/2+0.6); addInter({x,z,r:3,label:()=>'Watch the match, '+money(NGN(300)),act:()=>{ if(!spend(NGN(300))) return; const T2=PL_HAND_X[v.match-PL_HAND.length][0].split(' · ')[0].split(' vs '), a=Math.floor(Math.random()*4), b=Math.floor(Math.random()*3);
     tod=(tod+45/1440)%1; av.st=1; showToast('Full time: '+T2[0]+' '+a+', '+T2[1]+' '+b+'.'+(a===b?' A draw.':''),3000); }}); }
   for(const P of TRP.parks){ if(!okadaOK(P.kx,P.kz)) continue; addInter({x:P.kx+2.5,z:P.kz,r:3,label:()=>OKW?'End okada work':'Okada work',cond:()=>onFoot,act:()=>{ if(OKW){ okwEnd(); return; }
-    openDialog('Okada work, '+P.name,'Hire an okada for $5 and carry passengers around the mainland. Fares are paid when you drop them off. Okadas are banned on expressways, bridges and the island. Your own vehicle comes back when the shift ends.',[{label:'Hire an okada',price:5,act:()=>okwStart(P)},{label:'Not now',act:closeDialog}]); }}); }
+    openDialog('Okada work, '+P.name,'Hire an okada for '+money(NGN(3000))+' and carry passengers around the mainland. Fares are paid when you drop them off. Okadas are banned on expressways, bridges and the island. Your own vehicle comes back when the shift ends.',[{label:'Hire an okada',price:NGN(3000),act:()=>okwStart(P)},{label:'Not now',act:closeDialog}]); }}); }
   addInter({x:0,z:0,r:4,label:()=>'End okada work',cond:()=>!!OKW&&onFoot&&Math.hypot(av.x-pos.x,av.z-pos.z)<4,act:()=>okwEnd(),_okw:true});
   for(const m in ERR_GIVER) errGiverInter(m);
   addInter(ERR_BUY); addInter(HAWK_BUY); addInter(HAWK_BUY_CAR);
   if(PITCH.ok){ const [x,z]=pAt(PITCH.L/2-4,-(PITCH.W/2+0.6)); addInter({x,z,r:3,label:()=>PITCH.game?'Stop the challenge':'Shooting challenge',cond:()=>onFoot,act:()=>{ if(PITCH.game){ pitchEnd(); return; }
-    openDialog('Ajeg community pitch','60 seconds to score as many as you can past the keeper. Run into the ball to shoot. $5 a goal.'+(EPLAY.best?' Your best: '+EPLAY.best+'.':''),[{label:'Start',act:pitchGame},{label:'Not now',act:closeDialog}]); }}); }
+    openDialog('Ajeg community pitch','60 seconds to score as many as you can past the keeper. Run into the ball to shoot. '+money(NGN(2000))+' a goal.'+(EPLAY.best?' Your best: '+EPLAY.best+'.':''),[{label:'Start',act:pitchGame},{label:'Not now',act:closeDialog}]); }}); }
   EPLAY_RT.counts=n; }
 function ekoPlayTick(dt){ ekoPlayInit(); if((EPLAY_RT.d-=dt)<=0){ EPLAY_RT.d=1; discoverTick(); errNpcTick(); }
   const hq=hawkNear(); if(hq){ HAWK_BUY.x=av.x; HAWK_BUY.z=av.z; } const hw=hawkAtWindow(); if(hw){ HAWK_BUY_CAR.x=pos.x; HAWK_BUY_CAR.z=pos.z; }

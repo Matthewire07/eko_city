@@ -288,7 +288,7 @@ function trBRTStatic(){
     const [gx,gz]=rot(ry,0,-9); put('lam','box','#3a3d42',x+gx,1.6,z+gz,0.12,3.2,0.12); put(signMat('BRT','#c0392b','#ffffff'),'plane',null,x+gx,3.2,z+gz,1.3,0.7,1,ry);
     blockerC(x,z,horiz?20:3.6,horiz?3.6:20,0.4,'slab');
     const st={name:name+' BRT',x,z,S,ry,horiz,fy:0.4}; TRB.stops.push(st); DECKS.push({x0:x-(horiz?10:1.8),z0:z-(horiz?1.8:10),x1:x+(horiz?10:1.8),z1:z+(horiz?1.8:10),y:0.4});
-    addInter({x,z,r:9,label:()=>trBRTReady(st)?'Board the BRT, $2':'Wait for the BRT',cond:()=>!RIDE&&onFoot,act:()=>{ const b=trBRTReady(st); if(!b){ showToast('The next BRT bus is on its way',1800); return; } if(!spend(2)) return; trBoard(b,'BRT. Tap the button to get down at the next station'); }}); }
+    addInter({x,z,r:9,label:()=>trBRTReady(st)?'Board the BRT, '+money(NGN(700)):'Wait for the BRT',cond:()=>!RIDE&&onFoot,act:()=>{ const b=trBRTReady(st); if(!b){ showToast('The next BRT bus is on its way',1800); return; } if(!spend(NGN(700))) return; trBoard(b,'BRT. Tap the button to get down at the next station'); }}); }
   TRB.stops.sort((p,q)=>p.S-q.S); }
 function trBRTReady(st){ return TRF.brt.find(b=>b.dwell>0&&b.atStop===st); }
 function trBRTInit(){ if(!TRB.path) return; const n=3;
@@ -325,10 +325,10 @@ function trParksInit(){ for(const P of TRP.parks){ TRP.wait[P.idx]=trParkDanfo(P
     let C=null; try{ C=makePerson({model:pick(['m_casual_2','m_worker','m_casual_hoodie'])}); scene.add(C.g); C.g.position.set(P.kx,0,P.kz); C.g.rotation.y=P.ry-HP; C.g.visible=false; }catch(e){ C=null; }
     TRP.conductors[P.idx]=C; } }
 function trParkDanfo(P){ const d=trNewVeh('danfo'); d.frozen=true; d.noJack=true; d.e=P.E.i; d.dir=1; d.s=P.s; d.off=P.off; rgPt(P.E,1,P.s,P.off,d.cur); d.vis.copy(d.cur); d.vh=P.ry; d.y=0; d.v=0; d.park=P; AIS.push(d); return d; }
-function trFare(P,Q){ return 1+Math.ceil(Math.hypot(P.x-Q.x,P.z-Q.z)/500); }
+function trFare(P,Q){ return NGN(300+200*Math.ceil(Math.hypot(P.x-Q.x,P.z-Q.z)/1000)); }   // danfo fare in naira, by distance
 function trParkDialog(P){ const D=TRP.wait[P.idx]; if(!D){ showToast('A danfo is coming. Wait small.',1800); return; }
-  const opts=TRP.parks.filter(Q=>Q!==P&&trRoute(P,Q)).map(Q=>({label:Q.name+', $'+trFare(P,Q),act:()=>{ const f=trFare(P,Q); if(!spend(f)) return; closeDialog(); trDepart(P,Q,false); }}));
-  opts.push({label:'Doze off on the way (skip the ride)',act:()=>openDialog('Conductor','Where you dey go? Pay first.',TRP.parks.filter(Q=>Q!==P&&trRoute(P,Q)).map(Q=>({label:Q.name+', $'+trFare(P,Q),act:()=>{ if(!spend(trFare(P,Q))) return; closeDialog(); trDepart(P,Q,true); }})).concat([{label:'Not now',act:closeDialog}]))});
+  const opts=TRP.parks.filter(Q=>Q!==P&&trRoute(P,Q)).map(Q=>({label:Q.name+', '+money(trFare(P,Q)),act:()=>{ const f=trFare(P,Q); if(!spend(f)) return; closeDialog(); trDepart(P,Q,false); }}));
+  opts.push({label:'Doze off on the way (skip the ride)',act:()=>openDialog('Conductor','Where you dey go? Pay first.',TRP.parks.filter(Q=>Q!==P&&trRoute(P,Q)).map(Q=>({label:Q.name+', '+money(trFare(P,Q)),act:()=>{ if(!spend(trFare(P,Q))) return; closeDialog(); trDepart(P,Q,true); }})).concat([{label:'Not now',act:closeDialog}]))});
   opts.push({label:'Not now',act:closeDialog});
   openDialog('Conductor','Enter, enter! Where you dey go? Pay before we move.',opts); }
 // path from one park bay to another: leave forwards (or turn round first), arrive driving a->b so the bay is on the right
@@ -374,10 +374,10 @@ function trDanfoTalk(dt){ if(indoor) return; for(const ai of TRF.list){ if((ai.k
 // ---------------- rules for the player: BRT lane, okada ban ----------------
 const TRL={brt:0,bike:0,warned:0,cool:0,coolB:0};
 function trRules(dt){ if(onFoot||indoor||RIDE) { TRL.brt=0; TRL.bike=0; return; } const r=rgAt(pos.x,pos.z); const moving=speedAbs>4;
-  if(r&&r.E.brt&&!r.E.br&&Math.abs(r.lat)>1.9&&Math.abs(r.lat)<r.E.lanes[0]+1.4&&moving){ TRL.brt+=dt; if(TRL.brt>3&&simTime>TRL.cool){ TRL.cool=simTime+90; TRL.brt=0; const f=Math.min(25,state.cash); state.cash-=f; updateCash(); showToast('Traffic officers fined you $'+f+'. The BRT lane is for buses only',3200); } } else if(!(r&&r.E.brt)) TRL.brt=Math.max(0,TRL.brt-dt*0.5);
+  if(r&&r.E.brt&&!r.E.br&&Math.abs(r.lat)>1.9&&Math.abs(r.lat)<r.E.lanes[0]+1.4&&moving){ TRL.brt+=dt; if(TRL.brt>3&&simTime>TRL.cool){ TRL.cool=simTime+90; TRL.brt=0; const f=Math.min(NGN(50000),state.cash); state.cash-=f; updateCash(); showToast('Traffic officers fined you '+money(f)+'. The BRT lane is for buses only',3200); } } else if(!(r&&r.E.brt)) TRL.brt=Math.max(0,TRL.brt-dt*0.5);
   const banned=!!(player.def&&player.def.bike)&&r&&(r.E.cls==='exp'||r.E.br||r.E.fam==='mod');
   if(banned&&moving){ if(TRL.bike===0&&simTime>TRL.warned){ TRL.warned=simTime+30; showToast('Okadas are banned on expressways, bridges and the island. Get off this road',3200); } TRL.bike+=dt;
-    if(TRL.bike>6&&simTime>TRL.coolB){ TRL.coolB=simTime+120; TRL.bike=0; const f=Math.min(30,state.cash); state.cash-=f; updateCash(); showToast('Task force caught you on a banned road: $'+f+' fine',3200); } } else TRL.bike=Math.max(0,TRL.bike-dt*(moving?0.7:1)); }
+    if(TRL.bike>6&&simTime>TRL.coolB){ TRL.coolB=simTime+120; TRL.bike=0; const f=Math.min(NGN(25000),state.cash); state.cash-=f; updateCash(); showToast('Task force caught you on a banned road: '+money(f)+' fine',3200); } } else TRL.bike=Math.max(0,TRL.bike-dt*(moving?0.7:1)); }
 
 // ---------------- boats: lagoon ferry and canoes ----------------
 const TRW={ferry:null,canoes:[],jetties:[]};
@@ -390,7 +390,7 @@ function trBoatsStatic(){
     DECKS.push({x0:x-3,z0:Math.min(z0,z1)-1,x1:x+3,z1:Math.max(z0,z1),y:0.5});
     const J={name,x,z:z1-dirz*3,dirz,end:z1}; TRW.jetties.push(J); }
   const [A,B]=TRW.jetties; A.other=B; B.other=A;
-  for(const J of TRW.jetties) addInter({x:J.x,z:J.z,r:4,label:()=>trFerryReady(J)?'Board the ferry, $3':'Wait for the ferry',cond:()=>!RIDE&&onFoot,act:()=>{ if(!trFerryReady(J)){ showToast('The ferry is crossing. It docks here every few minutes',2000); return; } if(!spend(3)) return; const f=TRW.ferry; f.to=J.other; trBoard(f,'Ferry to '+J.other.name); }}); }
+  for(const J of TRW.jetties) addInter({x:J.x,z:J.z,r:4,label:()=>trFerryReady(J)?'Board the ferry, '+money(NGN(1500)):'Wait for the ferry',cond:()=>!RIDE&&onFoot,act:()=>{ if(!trFerryReady(J)){ showToast('The ferry is crossing. It docks here every few minutes',2000); return; } if(!spend(NGN(1500))) return; const f=TRW.ferry; f.to=J.other; trBoard(f,'Ferry to '+J.other.name); }}); }
 function trFerryReady(J){ const f=TRW.ferry; return f&&f.dwell>0&&f.at===J; }
 function trBoatGeo(kind){ return trBake(B=>{ if(kind==='ferry'){ put('lam','box','#f2f0ea',0,0.6,0,4.6,1.2,14,0,0,0,B); put('lam','box','#1f56b8',0,0.25,0,4.7,0.3,14.1,0,0,0,B); put('lam','box','#e9e5da',0,1.9,-1,3.8,1.4,8,0,0,0,B);
       put('lam','box','#2a3036',0,2.0,-1,3.9,0.6,7.6,0,0,0,B); put('lam','box','#c0392b',0,2.7,-1,4.0,0.12,8.4,0,0,0,B); for(let k=0;k<4;k++) put('lam','box','#f6a21b',k%2?1.9:-1.9,1.5,2.5+k*0.4,0.3,0.3,0.3,0,0,0,B); }

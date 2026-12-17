@@ -7,10 +7,11 @@ function loadGame(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'nu
   Object.assign(state.owned,s.owned||{}); Object.assign(state.outfit,s.outfit||{}); Object.assign(state.upg,s.upg||{}); Object.assign(state.paint,s.paint||{});
   if(typeof s.cash==='number') state.cash=s.cash; state.coins=Array.isArray(s.coins)?s.coins:[]; if(s.car&&state.owned[s.car]) state.car=s.car; state.jobs=s.jobs||0; state._chars=s.chars||null; if(s.eggs) state.eggs=s.eggs; if(s.gnomes) state.gnomes=s.gnomes; if(s.stunts) state.stunts=s.stunts; if(s.weapons) state.weapons=s.weapons; if(s.ammo) state.ammo=s.ammo; state._ci=s.ci||0; state.club=!!s.club; state.clubBank=s.clubBank||0; }catch(e){} }
 let saveT=0; const saveSoon=()=>{ saveT=2; };
-const money=n=>'$'+n.toLocaleString('en-US');
+let CUR_FMT=null;   // Eko City sets this to show the same wallet in naira
+const money=n=>CUR_FMT?CUR_FMT(n):'$'+Math.round(n).toLocaleString('en-US');
 function updateCash(){ $('cashTxt').textContent=money(state.cash); }
 function addCash(n,msg){ state.cash+=n; updateCash(); showToast((msg?msg+'   ':'')+'+'+money(n),1500); saveSoon(); }
-function spend(n){ if(state.cash<n){ showToast('Not enough cash',1400); sfx.beep(196); return false; } state.cash-=n; updateCash(); sfx.coin(); saveSoon(); return true; }
+function spend(n){ if(state.cash<n-1e-9){ showToast('Not enough cash',1400); sfx.beep(196); return false; } state.cash-=n; if(Math.abs(state.cash)<1e-9) state.cash=0; updateCash(); sfx.coin(); saveSoon(); return true; }
 function effDef(type){ const b=VEH[type]; return Object.assign({},b,{max:b.max*(1+0.1*state.upg.engine),acc:b.acc*(1+0.15*state.upg.engine)}); }
 function setFocus(){ if(onFoot){ FX=av.x; FZ=av.z; FY=av.y; FH=av.h; } else { FX=pos.x; FZ=pos.z; FY=y; FH=heading; } }
 const wb=(x,z,w,d,h=99)=>addBlocker(x-w/2,z-d/2,x+w/2,z+d/2,h,'wall');

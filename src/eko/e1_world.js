@@ -1,5 +1,9 @@
 // =====================================================================
 CH_TONES=true;   // Eko City: townspeople get Lagos skin tones (see chToneGeo in p10)
+// Naira. The wallet is shared with Port Lumen and kept in dollars; Eko City shows it, and sets its prices, in naira
+// at a fixed game rate. NGN(n) turns a naira price into wallet dollars.
+const NGN_RATE=1500, NGN=n=>n/NGN_RATE;
+CUR_FMT=n=>{ const v=Math.round(n*NGN_RATE); return (v<0?'-₦':'₦')+Math.abs(v).toLocaleString('en-US'); };
 // EKO CITY: world layout (geography, districts, roads, bridges, landmarks)
 // Only included in eko-city.html. Overrides the few Port Lumen functions
 // that have Port Lumen's map built in (bounds, footBounds, surfaceAt,

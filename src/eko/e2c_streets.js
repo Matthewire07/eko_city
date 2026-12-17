@@ -28,9 +28,14 @@ const PL_CAR=['#c9c9c4','#7a1f1f','#2b3f5c','#d8d3c8','#3c3c3c','#8a8f94','#e0dd
 // ---------- canvas atlases: hand-painted signboards, painted wall notices ----------
 const PL_HAND=[['PURE WATER SOLD HERE','#ffffff','#c8102e'],['VULCANIZER','#f4d03f','#1a1a1a'],['POS · TRANSFER · WITHDRAWAL','#0f6b4f','#ffffff'],['MAMA IYABO PROVISIONS','#ffffff','#1f4e9a'],
   ['BARBING SALON','#1a1a1a','#f4d03f'],['RECHARGE CARD AVAILABLE','#f6f1e4','#c8102e'],['FAITH PATENT MEDICINE','#ffffff','#1f7a3a'],['AMALA & EWEDU','#7a2e1e','#ffe9b0']];
+// signs that only Phase 5 places (viewing centres). They go after PL_HAND in the atlas so the seeded sign picks,
+// which choose from PL_HAND.length, do not change. The clubs are made up.
+const PL_HAND_X=[['BABA TEE VIEWING CENTRE','#1a3a7a','#ffffff'],['LAGOON UTD vs MAINLAND FC · N300','#f4d03f','#1a1a1a'],
+  ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0']];
+const PL_HAND_ALL=PL_HAND.concat(PL_HAND_X);
 const PL_WALL=['THIS HOUSE IS NOT FOR SALE','POST NO BILL','NO PARKING','THIS HOUSE IS NOT FOR SALE · BEWARE'];
-function plHandAtlas(){ const n=PL_HAND.length, c=mkC(512,96*n), g=c.getContext('2d');
-  PL_HAND.forEach((s,k)=>{ const y=k*96; g.fillStyle=s[1]; g.fillRect(0,y,512,96); g.fillStyle='rgba(0,0,0,0.08)'; for(let i=0;i<300;i++) g.fillRect(Math.random()*512,y+Math.random()*96,2,2);
+function plHandAtlas(){ const n=PL_HAND_ALL.length, c=mkC(512,96*n), g=c.getContext('2d');
+  PL_HAND_ALL.forEach((s,k)=>{ const y=k*96; g.fillStyle=s[1]; g.fillRect(0,y,512,96); g.fillStyle='rgba(0,0,0,0.08)'; for(let i=0;i<300;i++) g.fillRect(Math.random()*512,y+Math.random()*96,2,2);
     g.fillStyle=s[2]; g.textAlign='center'; g.textBaseline='middle'; let fs=46; g.font=`700 ${fs}px "Arial Black",Impact,sans-serif`; while(g.measureText(s[0]).width>480&&fs>14){ fs--; g.font=`700 ${fs}px "Arial Black",Impact,sans-serif`; }
     g.save(); g.translate(256,y+50); g.rotate((k%3-1)*0.012); g.fillText(s[0],0,0); g.restore();
     g.fillStyle='rgba(90,60,30,0.25)'; g.fillRect(0,y+88,512,8); g.strokeStyle='rgba(0,0,0,0.35)'; g.lineWidth=4; g.strokeRect(2,y+2,508,92); });
@@ -40,7 +45,7 @@ function plWallAtlas(){ const n=PL_WALL.length, c=mkC(512,64*n), g=c.getContext(
     while(g.measureText(s).width>490&&fs>12){ fs--; g.font=`700 ${fs}px "Arial Black",Impact,sans-serif`; } g.fillText(s,256,y+34); });
   return tex(c,false); }
 { M.plHand=new T.MeshLambertMaterial({map:plHandAtlas(),vertexColors:true}); M.plWall=new T.MeshLambertMaterial({map:plWallAtlas(),alphaTest:0.45,vertexColors:true}); }
-const PL_HANDGEO=PL_HAND.map((_,k)=>lgAtlasPlane(k,PL_HAND.length)), PL_WALLGEO=PL_WALL.map((_,k)=>lgAtlasPlane(k,PL_WALL.length));
+const PL_HANDGEO=PL_HAND_ALL.map((_,k)=>lgAtlasPlane(k,PL_HAND_ALL.length)), PL_WALLGEO=PL_WALL.map((_,k)=>lgAtlasPlane(k,PL_WALL.length));
 // a shopfront strip w metres wide, showing w/12 of a lgShop texture (three shops per 12 m)
 const PL_SHOPGEO=new Map();
 function plShopGeo(w){ const k=Math.round(w*2)/2; let g=PL_SHOPGEO.get(k); if(!g){ g=new T.PlaneGeometry(1,1); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*k/12); g=g.toNonIndexed(); PL_SHOPGEO.set(k,g); } return g; }
@@ -442,3 +447,49 @@ function ekoAnimals(){ if(typeof animalHerd!=='function'||!window.PL_ANIMALS) re
     for(const [fx,fz] of [[-0.3,-0.3],[0.3,0.25],[-0.25,0.3]]) animalHerd('chicken',L.x+fx*L.w,L.z+fz*L.d,6,4); }
   animalHerd('horse',975,778,14,2); animalHerd('horse',1080,777,12,2);
 }
+
+// ---------- Phase 5: viewing centres (mainland) ----------
+// An open shed on a road: plank back wall with a TV showing a match (glow boxes, no new material), three benches of fans
+// facing it, a generator at the side and hand-painted boards. Sites are found by scanning out from each district's centre,
+// so nothing here draws from the layout rng. EKO_VC keeps them for tests and the audio zones.
+const EKO_VC=[];
+function vcAt(v,lx,lz){ const c=Math.cos(v.ry), sn=Math.sin(v.ry); return [v.x+lx*c+lz*sn, v.z-lx*sn+lz*c]; }   // local (x across, z toward the road) to world
+function ekoViewing(){ if(!NEWLOOK) return; const W=11, D=8, Q=Math.PI/2;
+  ['surulere','mushin','ajegunle','agege'].forEach((id,n)=>{ const d=DIST_BY_ID[id]; if(!d) return; const cx=(d.x0+d.x1)/2, cz=(d.z0+d.z1)/2, C=[];
+    for(let z=d.z0+20;z<d.z1-20;z+=4) for(let x=d.x0+20;x<d.x1-20;x+=4) C.push([x,z,Math.hypot(x-cx,z-cz)]); C.sort((p,q)=>p[2]-q[2]);
+    for(const [x,z] of C){ let v=null;
+      for(const ry of [0,Math.PI,Q,-Q]){ const side=Math.abs(Math.sin(ry))>0.5, hw=(side?D:W)/2, hd=(side?W:D)/2;
+        if(!ekoFree(x-hw,z-hd,x+hw,z+hd,0.8)) continue;
+        const t={x,z,ry,W,D}, [ax,az]=vcAt(t,-2.5,D/2+1.2), [bx,bz]=vcAt(t,2.5,D/2+5.5);
+        if(!roadHit(Math.min(ax,bx),Math.min(az,bz),Math.max(ax,bx),Math.max(az,bz),0)) continue;                    // the open side faces a road
+        const [gx,gz]=vcAt(t,-W/2-1.3,0), gw=side?1.6:2.2, gd=side?2.2:1.6; if(!ekoFree(gx-gw/2,gz-gd/2,gx+gw/2,gz+gd/2,0.2)) continue;   // room for the generator
+        v=t; v.hw=hw; v.hd=hd; v.gx=gx; v.gz=gz; v.gw=gw; v.gd=gd; break; }
+      if(!v) continue;
+      Object.assign(v,{sign:PL_HAND.length+[0,2,4,0][n],match:PL_HAND.length+(n%2?3:1),district:d.name}); EKO_VC.push(v);
+      occ(x,z,2*v.hw+0.6,2*v.hd+0.6,0); occ(v.gx,v.gz,v.gw,v.gd,0);
+      const side=Math.abs(Math.sin(v.ry))>0.5, bl=(lx,lz,w,d,h)=>{ const [bx,bz]=vcAt(v,lx,lz); blockerC(bx,bz,side?d:w,side?w:d,h); };
+      bl(0,-(D/2-0.15),W,0.2,2.9); for(const sx of [-1,1]){ bl(sx*(W/2-0.15),D/2-0.15,0.25,0.25,3); bl(sx*(W/2-0.06),-0.6,0.12,D-1.6,1.2); }
+      for(let k=0;k<3;k++) bl(0,-(D/2-0.15)+2.2+k*1.5,W-2,0.45,0.45);
+      bl(-W/2-1.3,0,1.3,0.8,1.0);
+      lgAddF({t:'fn',x,z,fn:B=>ekoViewingDraw(B,v)}); break; } }); }
+function ekoViewingDraw(B,v){ const {W,D,ry}=v, lo=quality==='low', zb=-(D/2-0.15), zf=D/2, back=ry+Math.PI;
+  const P=(mat,c,lx,y0,lz,w,h,d)=>{ const [x,z]=vcAt(v,lx,lz); pb(B,mat,c,x,y0,z,w,h,d,ry); };
+  const G=(c,lx,y,lz,w,h,d)=>{ const [x,z]=vcAt(v,lx,lz); put('glow','box',c,x,y,z,w,h,d,ry,0,0,B); };
+  const F=(kind,lx,lz,dry,h)=>{ const [x,z]=vcAt(v,lx,lz); folkPut(B,kind,x,z,back+dry,h); };
+  for(const sx of [-1,1]) for(const sz of [-1,1]) P('lam','#6a5a4a',sx*(W/2-0.15),0,sz*(D/2-0.15),0.16,3.0,0.16);
+  { const [x,z]=vcAt(v,0,0); put('corr','box','#8e979c',x,3.1,z,W+0.6,0.08,D+0.6,ry,0,0,B); }
+  P('lam','#6b4a32',0,0,zb,W,2.9,0.12); if(!lo) for(let k=-2;k<=2;k++) P('lam','#5a3c28',k*W/5,0,zb+0.07,0.06,2.9,0.02);   // planks
+  for(const sx of [-1,1]) P('lam','#7a5a3e',sx*(W/2-0.06),0,-0.6,0.1,1.2,D-1.6);                                                // low side walls
+  // the TV: dark frame, the pitch, white lines and two teams of dots (the glow material shows at night too)
+  const ty=1.8, tz=zb+0.2; P('lam','#141414',0,ty-1.0,zb+0.11,3.2,2.0,0.12);   // frame front at zb+0.17; the screen sits just in front of it
+  G('#2f8a3c',0,ty,tz,2.95,1.7,0.02); G('#e8f0e8',0,ty,tz+0.006,0.04,1.62,0.02); for(const sx of [-1,1]) G('#e8f0e8',sx*1.3,ty,tz+0.006,0.3,0.62,0.02);
+  if(!lo) for(let k=0;k<8;k++) G(k<4?'#e8332a':'#f2f2f2',(mdlHash(v.x+k,v.z-k)-0.5)*2.5,ty+(mdlHash(v.z+k,v.x)-0.5)*1.3,tz+0.012,0.07,0.11,0.02);
+  // benches facing the screen, with fans sitting or on their feet cheering
+  for(let k=0;k<3;k++){ const bz=zb+2.2+k*1.5; { const [x,z]=vcAt(v,0,bz); folkBench(B,x,z,ry,W-2.2); } if(lo&&k>0) continue;
+    for(let q=0;q<7;q++){ const hq=mdlHash(v.x+q*1.3,v.z+bz), fx=-(W-3)/2+q*(W-3)/6; if(hq<(lo?0.6:0.3)) continue;
+      F(hq>0.85?'cheer':'bench',fx,bz,(hq-0.6)*0.3,hq*11%1); } }
+  if(!lo) for(let q=0;q<3;q++){ const hq=mdlHash(v.x-q,v.z+q); if(hq<0.4) continue; F('stand',(q-1)*(W/2-1),zf-0.9,0,hq); }   // standing at the back
+  // the generator, a board over the front and the fixture board on a post
+  P('lam','#b03a2e',-W/2-1.3,0,0,1.3,1.0,0.8); P('lam','#2a2a2a',-W/2-1.3,1.0,0.25,0.1,0.35,0.1);
+  { const [x,z]=vcAt(v,0,zf+0.32); plSign(B,v.sign,x,3.55,z,5.2,1.0,ry); }
+  P('lam','#5a4a3e',W/2+0.9,0,zf+0.6,0.12,2.2,0.12); { const [x,z]=vcAt(v,W/2+0.9,zf+0.66); plSign(B,v.match,x,2.6,z,2.8,0.8,ry); } }

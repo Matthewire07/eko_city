@@ -352,6 +352,48 @@ function room(id,name,k,W,D,floorC,wallC,floorMat='lam',pitD=0){
   addInter({where:id,x:cx,z:cz+D/2-1.0,r:1.4,label:()=>'Leave',act:exitInterior});
   return I;
 }
+// Your House inside, matched to the farm-pack house outside (house_04): red panel walls in a white timber frame,
+// white-framed windows in two rows, a full-height hall with a staircase to the upstairs door, teal rafters like the roof.
+// No random numbers are drawn here, so the town keeps its layout.
+function homeDress(cx,cz,W,D){
+  const bz=cz-D/2, fz=cz+D/2, x0=cx-W/2+0.2, x1=cx+W/2-0.2, z0=bz+0.2, z1=fz-0.2, RED='#93352e', WH='#ece6da', TEAL='#2c5866', T2='#24485a';
+  // a wall run: red panel, white posts every ~2.6 m, white sill rail at 1.0, white storey beam at 2.7, white top plate
+  const run=(ax,az,bx2,bz2,nx,nz,skip)=>{ const L=Math.hypot(bx2-ax,bz2-az), ux=(bx2-ax)/L, uz=(bz2-az)/L, mx=(ax+bx2)/2+nx*0.03, mz=(az+bz2)/2+nz*0.03, ry=Math.atan2(ux,uz)+HP;
+    put('lam','box',RED,mx,2.5,mz,L,5,0.04,ry);
+    for(const [y,h] of [[1.0,0.12],[2.7,0.26],[4.85,0.2]]) put('lam','box',WH,mx+nx*0.04,y,mz+nz*0.04,L,h,0.06,ry);
+    put('lam','box','#5b2a24',mx+nx*0.04,0.08,mz+nz*0.04,L,0.16,0.05,ry);   // skirting
+    const n=Math.max(1,Math.round(L/2.6)); for(let i=0;i<=n;i++){ const t=i/n*L, px=ax+ux*t+nx*0.07, pz=az+uz*t+nz*0.07; if(skip&&skip(t)) continue; put('lam','box',WH,px,2.5,pz,0.2,5,0.06,ry); } };
+  run(x0,z0,x1,z0,0,1); run(x0,z0,x0,z1,1,0); run(x1,z0,x1,z1,-1,0); run(x0,z1,cx-1.3,z1,0,-1); run(cx+1.3,z1,x1,z1,0,-1);   // the front wall runs either side of the doorway
+  put('lam','box',RED,cx,4.1,z1-0.03,2.6,1.8,0.04); put('lam','box',WH,cx,4.85,z1-0.07,2.6,0.2,0.06);
+  // the front door from inside: white frame and panelled door leaf over the exit glow
+  for(const s of [-1,1]) put('lam','box',WH,cx+s*1.38,1.6,z1-0.05,0.16,3.2,0.1); put('lam','box',WH,cx,3.25,z1-0.05,2.9,0.18,0.1);
+  // windows: white frame, sky glass, a cross of glazing bars, a sill
+  const win=(x,y,z,ry,w,h)=>{ const [ox,oz]=rot(ry,0,0.05); put('lam','box',WH,x,y,z,w+0.24,h+0.24,0.06,ry); put('glow','box','#cfe4f2',x+ox,y,z+oz,w,h,0.02,ry);
+    const [bx2,bz2]=rot(ry,0,0.07); put('lam','box',WH,x+bx2,y,z+bz2,0.07,h,0.03,ry); put('lam','box',WH,x+bx2,y,z+bz2,w,0.07,0.03,ry);
+    const [sx,sz]=rot(ry,0,0.12); put('lam','box',WH,x+sx,y-h/2-0.1,z+sz,w+0.4,0.08,0.22,ry); };
+  for(const x of [cx-1.2,cx-5.8]) win(x,3.75,z0+0.03,0,1.2,1.3);           // back wall, upper row (the bed and TV sit below)
+  win(cx-1.2,1.75,z0+0.03,0,1.2,1.3);
+  for(const z of [cz+1.2,cz-3.6]){ win(x0+0.03,1.75,z,HP,1.2,1.3); win(x0+0.03,3.75,z,HP,1.2,1.3); }
+  win(x1-0.03,1.75,cz-3.8,-HP,1.2,1.3); win(x1-0.03,3.75,cz-3.8,-HP,1.2,1.3);
+  win(cx-4.6,1.75,z1-0.03,Math.PI,1.2,1.3); for(const x of [cx-4.6,cx+4.8]) win(x,3.75,z1-0.03,Math.PI,1.2,1.3);
+  // staircase along the front wall, rising to a landing in the front-right corner, with the upstairs door above it
+  const sz=fz-0.95, n=9, rise=0.3, run0=cx+1.9, step=0.62;
+  for(let i=0;i<n;i++){ const x=run0+i*step; box('lam',i%2?'#8a5d3b':'#94653f',x,0,sz,step,(i+1)*rise,1.3); box('lam','#6e4a2f',x,(i+1)*rise-0.03,sz,step+0.02,0.04,1.34); }
+  box('lam','#8a5d3b',x1-0.55,0,sz-0.15,1.1,n*rise,1.6);
+  wb(run0+(n*step)/2-step/2,sz,n*step,1.3); wb(x1-0.55,sz-0.15,1.1,1.6);
+  for(let i=0;i<=n;i+=3){ const x=run0+i*step; put('lam','box',WH,x,(i+1)*rise+0.45,sz-0.62,0.07,0.9,0.07); }   // banister posts
+  { const len=n*step, a=Math.atan2(n*rise,len); put('lam','box',WH,run0+len/2-step/2,n*rise/2+0.95,sz-0.62,Math.hypot(len,n*rise),0.08,0.08,0,0,a); }
+  put('lam','box','#5b3423',x1-0.05,n*rise+1.05,sz-0.2,0.06,2.1,1.0); for(const s of [-1,1]) put('lam','box',WH,x1-0.06,n*rise+1.05,sz-0.2+s*0.56,0.08,2.2,0.1); put('lam','box',WH,x1-0.06,n*rise+2.18,sz-0.2,0.08,0.12,1.22);
+  put('lam','box','#c9a43a',x1-0.12,n*rise+1.0,sz-0.5,0.05,0.05,0.12);   // door handle
+  // teal roof boards and white rafters overhead, high enough to keep the camera clear
+  for(let x=cx-W/2+1;x<cx+W/2;x+=2.3) put('lam','box',WH,x,4.82,cz,0.18,0.22,D-0.4);
+  put('lam','box',WH,cx,4.86,cz,W-0.4,0.18,0.22);
+  put('lam','box',T2,cx,5.02,cz,W+0.4,0.06,D+0.4);   // teal boards, like the roof outside
+  // a ceiling lamp, a family photo frame and a teal runner by the door
+  put('lam','cyl','#2b2f35',cx-1.5,4.25,cz-0.5,0.05,1.1,0.05); put('glow','ico1','#fff1cf',cx-1.5,3.65,cz-0.5,0.5,0.4,0.5);
+  put('lam','box','#5b3423',cx+1.3,1.95,z0+0.06,0.9,0.6,0.04); put('glow','box','#d9b98c',cx+1.3,1.95,z0+0.09,0.74,0.46,0.01);
+  box('lam',TEAL,cx,0.02,fz-2.2,1.6,0.02,2.6);
+}
 function plant(x,z){ put('lam','cyl','#c76b3a',x,0.35,z,0.7,0.7,0.7); put('lam','ico1','#4f8a3a',x,1.25,z,1.3,1.4,1.3); wb(x,z,0.8,0.8); }
 function buildInteriors(){
   { const I=room('cafe','Café Orbit',0,18,12,'#8a6a4a','#f1e4cf'), {cx,cz,D}=I, bz=cz-D/2;
@@ -390,11 +432,12 @@ function buildInteriors(){
       addInter({where:'arcade',x,z:z+1.9,r:1.4,label:()=>'Play Neon Reflex',act:arcadeMenu}); }
     for(let k=0;k<6;k++) box('lam',pick(['#3a2f6b','#4a1f5e','#1f3a5e']),cx-6+k*2.4,0.02,cz+1.5,1.8,0.01,1.8);
     npc({name:'Attendant',model:'w_scifi',where:'arcade',x:cx+6.5,z:cz+3.5,h:-HP,shirt:'#9b59b6',pants:'#212121',skin:'#f1c27d',hair:'#d8b26e'}); }
-  { const I=room('home','Your House',4,16,12,'#b08a62','#eef1f4'), {cx,cz,D}=I, bz=cz-D/2;
+  { const I=room('home','Your House',4,16,12,'#a8784e','#efe6d8'), {cx,cz,D,W}=I, bz=cz-D/2, fz=cz+D/2;
     const bx=cx-5;
-    box('lam','#6b4a33',bx,0,bz+2.4,3,0.5,4.2); box('lam','#f4f4f4',bx,0.5,bz+2.4,2.8,0.3,4); box('lam','#2e86ab',bx,0.55,bz+3.3,2.9,0.3,2.3); box('lam','#ffffff',bx,0.8,bz+0.9,2,0.25,0.7); wb(bx,bz+2.4,3,4.2);
+    homeDress(cx,cz,W,D); I.ceil=4.55;   // the camera stays under the rafters and the ceiling
+    box('lam','#6b4a33',bx,0,bz+2.4,3,0.5,4.2); box('lam','#f4f4f4',bx,0.5,bz+2.4,2.8,0.3,4); box('lam','#2f6a75',bx,0.55,bz+3.3,2.9,0.3,2.3); box('lam','#ffffff',bx,0.8,bz+0.9,2,0.25,0.7); wb(bx,bz+2.4,3,4.2);
     addInter({where:'home',x:bx+2.3,z:bz+2.6,r:1.8,label:()=>'Sleep',act:bedMenu});
-    box('lam','#c0392b',cx+4,0,cz+2,3.6,0.6,1.2); box('lam','#c0392b',cx+4,0,cz+2.75,3.6,1.3,0.35); wb(cx+4,cz+2.2,3.6,1.5);
+    box('lam','#2f5f6b',cx+4,0,cz+2,3.6,0.6,1.2); box('lam','#2f5f6b',cx+4,0,cz+2.75,3.6,1.3,0.35); wb(cx+4,cz+2.2,3.6,1.5);
     box('lam','#2b2f35',cx+4,0,bz+0.5,3,0.7,0.6); box('lam','#111',cx+4,0.7,bz+0.45,2.8,1.6,0.1); homeTV(cx+4,1.5,bz+0.52); wb(cx+4,bz+0.5,3,0.6);
     box('lam','#e9e9ee',cx+4.9,0.7,bz+0.6,0.7,0.14,0.45); put('glow','box','#38e8ff',cx+4.9,0.78,bz+0.84,0.5,0.03,0.02);
     addInter({where:'home',x:cx+4,z:cz+0.6,r:1.5,label:()=>'Watch TV',act:watchTV});
@@ -402,7 +445,7 @@ function buildInteriors(){
     box('lam','#8b6a4a',cx+6.8,0,cz-1,1.4,0.9,2.4); box('lam','#2b2f35',cx+6.8,0.9,cz-1,0.9,0.05,0.6); put('glow','box','#cfe8ff',cx+6.55,1.15,cz-1,0.05,0.45,0.6); wb(cx+6.8,cz-1,1.4,2.4);
     addInter({where:'home',x:cx+5.4,z:cz-1,r:1.6,label:()=>'Save game',act:()=>saveGame(true)});
     box('lam','#ecf0f1',cx-7.2,0,cz+3.5,1.1,2.2,1.1); wb(cx-7.2,cz+3.5,1.1,1.1);
-    box('lam','#d8b26e',cx+2,0.02,cz+0.5,5,0.02,3.4); plant(cx-7.2,cz-1); }
+    box('lam','#e9dcc3',cx+2,0.02,cz+0.5,5,0.02,3.4); box('lam','#8e2f2a',cx+2,0.03,cz+0.5,4.4,0.02,2.8); box('lam','#e9dcc3',cx+2,0.04,cz+0.5,3.8,0.02,2.2); plant(cx-7.2,cz-1); }
 }
 function buildNPCs(){
   const dot=npc({name:'Dot',model:'w_casual',x:BLK/2-1.6,y:SW,z:5,h:HP,shirt:'#f1c40f',pants:'#2c3e50',skin:'#8d5524',hair:'#111',hat:'beanie',hatColor:'#e74c3c',job:true});

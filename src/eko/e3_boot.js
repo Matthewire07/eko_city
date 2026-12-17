@@ -83,7 +83,7 @@ try{
   await step('Building the bridges…'); ekoBridges();
   await step('Raising the landmarks…'); ekoLandmarks();
   await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns(); ekoHome(); ekoModels(); ekoAnimals(); ekoViewing(); ekoPitch(); ekoWorkshops();
-  await step('Mapping the routes…'); ekoTransportStatic();
+  await step('Mapping the routes…'); ekoTransportStatic(); xmasEko();
   await step('Merging geometry…'); SB.build(scene); initBloom();
   await step('Waking up Eko…'); buildParticles(); if(fountainPts) fountainPts.visible=false; if(smokePts) smokePts.visible=false; buildMinimap(); ekoTransportInit(); buildZones();
   // progress: Port Lumen's save is read for the shared parts, then the newest shared profile, then Eko City's own save

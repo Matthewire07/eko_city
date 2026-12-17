@@ -32,6 +32,7 @@ const PL_HAND=[['PURE WATER SOLD HERE','#ffffff','#c8102e'],['VULCANIZER','#f4d0
 // which choose from PL_HAND.length, do not change. The clubs are made up.
 const PL_HAND_X=[['BABA TEE VIEWING CENTRE','#1a3a7a','#ffffff'],['LAGOON UTD vs MAINLAND FC · N300','#f4d03f','#1a1a1a'],
   ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0'],['AJEG COMMUNITY PITCH','#1f6b3a','#ffffff'],
+  ['COMPLIMENTS OF THE SEASON','#b8282b','#ffffff'],['MERRY CHRISTMAS · HAPPY NEW YEAR','#1f6b3a','#ffd34d'],   // Christmas trees (s5_xmas.js), PL_HAND.length+6 and +7
   // walk-in workshops (e8_workshops.js): these four stay last
   ['AUTO MECHANIC · PANEL BEATER','#1a1a1a','#f4d03f'],['FASHION DESIGNER · TAILORING','#ffffff','#8e2a6b'],['FURNITURE WORKS · CARPENTER','#7a4a26','#ffe9b0'],['WELDING & IRON GATES','#2e5f8a','#ffffff']];
 const PL_HAND_ALL=PL_HAND.concat(PL_HAND_X);
@@ -255,6 +256,7 @@ function lgPilotBuilding(b,i,B){ const p=b.pilot, H=b.h, s=p.s, fz=b.z-s*b.d/2, 
   // lock-up shops on the ground floor, facing the street, under a corrugated awning
   if(p.shop){ const ry=s>0?Math.PI:0; put('lgShop'+p.shop.k,plShopGeo(b.w),'#ffffff',b.x,1.8,fz-s*0.04,b.w,3.6,1,ry,0,0,B);
     put('corr','box',p.shop.aw,b.x,3.5,fz-s*0.9,b.w+0.4,0.1,1.8,0,-0.12*s,0,B);
+    if(!lo&&xmasOn()&&lgHash(i,53)<0.45) xmasBulbs(B,b.x,3.25,fz-s*1.78,b.w,i);   // Christmas lights (s5_xmas.js)
     if(folkOn()&&b.w>5){ const h=lgHash(i,31); if(h<0.22){ const bx=b.x+(h/0.22-0.5)*(b.w-3.4), bz=fz-s*1.05, ry=s>0?Math.PI:0;   // a bench under the awning: people sitting out front
       folkBench(B,bx,bz,ry,1.8); folkPut(B,'bench',bx-0.42,bz,ry,h*9%1); if(h<0.12&&!lo) folkPut(B,'bench',bx+0.45,bz,ry+0.25,h*17%1); } } }
 }

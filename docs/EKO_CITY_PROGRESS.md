@@ -556,3 +556,29 @@ Workshop buildings in the workshop districts now have an open doorway with a pai
 - Not tried on a phone.
 
 Screenshots: `docs/workshop_shots/door.png`, `docs/workshop_shots/welder_job.png`.
+
+## Christmas (both cities)
+
+Code: `src/sys/s5_xmas.js`, shared by both builds. It is on from 1 December to 6 January by the device's clock. `?xmas=1` or `?xmas=0` in the address overrides it.
+
+- **Eko City trees:** 16 decorated Christmas trees, with presents and a coloured-light star:
+  - at the airport forecourt;
+  - at the motor parks;
+  - by Isale and Oyingbo markets, the Marina, Interchange, the Arts Roundabout, Lekki Gate and the university.
+  Each has a two-sided street sign: **COMPLIMENTS OF THE SEASON** or **MERRY CHRISTMAS · HAPPY NEW YEAR**. Spots come from a scan for free ground (60 m apart at least), not from the layout's random numbers.
+- **Shop lights (Eko City):** strings of coloured bulbs under about 45% of the shop awnings. They are left out on Low, to keep phones within budget.
+- **Port Lumen:** a tree on Lumen Plaza with a MERRY CHRISTMAS banner.
+- **Your house (both cities):** a small tree with a present. "Open your present" gives $50 (₦75,000 in Eko) once a season, saved as `state.xmasGift`.
+- **Fireworks:** after dark (19:00 to 01:30), bursts in the sky around you every few seconds, and many more around midnight. The bang arrives late from far away (sound at 340 m/s). They are hidden indoors.
+- **Greeting:** a "Merry Christmas" note a few seconds after you arrive.
+
+### Tested (headless browser)
+- Trees, signs, present (+₦75,000, then gone), fireworks and greeting in Eko City.
+- Plaza tree and fireworks in Port Lumen. `?xmas=0` gives no trees.
+- Low budget: worst Ajeg, 135 draw calls and 342k triangles. Smoke test and fixed seeds unchanged. No errors.
+
+### Not tested
+- Medium and High draw counts with the shop lights. The phone budget is Low, where they are off.
+- Not tried on a phone.
+
+Screenshots are in `docs/xmas_shots/`.

@@ -276,6 +276,7 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 - **Phase 5 (People)** is described in `docs/EKO_CITY_PROGRESS.md`. It added baked townspeople at stalls, sheds, markets and shopfronts; viewing centres (`ekoViewing`); the day's rhythm (`EKO_DAY`); hawkers at busy junctions; Web Audio sound zones (`src/eko/e5_life.js`); and skin tones (`CH_TONES`). New dialogue is drafted in `docs/EKO_PHASE5_DIALOGUE.md` and stays off (`EKO_LINES.approved`) until the user approves it.
 - **Phase 6 (Gameplay)** is in `src/eko/e6_play.js`, described in `docs/EKO_CITY_PROGRESS.md`. It adds food and shops (stalls, bukas, drinks, provisions, chemists, hawkers, viewing centres), mechanic yards, food deliveries, okada work from mainland motor parks, market errands at Isale and Oyingbo, the Ajeg community pitch (kickabout and shooting challenge), and discovery. Progress saves in `ekocity-save-v1` under `play`. Eko City shows money in naira (₦1,500 = $1, `NGN_RATE` in `src/eko/e1_world.js`); the wallet is shared with Port Lumen and kept in dollars.
 - **Phase 7 (Optimisation and testing):** long drives across the whole city and memory over time in both worlds, save and start-up recovery, travel. Fixed: GPU texture growth from animated people and animals (`skinSweep` in `p10.js`), geometry kept by removed parked cars, and bloom buffers made on Low and Medium. Test scripts are in `tools/tests/`. Results are in `docs/EKO_CITY_PROGRESS.md`.
+- **Christmas (1 Dec to 6 Jan):** decorated trees, season's greetings signs, shop lights, a present at home and fireworks after dark, in both cities (`src/sys/s5_xmas.js`).
 - **Walk-in workshops:** mechanic, tailor, carpenter and welder workshops you can enter in Eko City, with short paid shifts, car fixes and tailored outfits (`src/eko/e8_workshops.js`).
 - **Conductor work:** work a danfo shift from any motor park: load, collect fares and give change, call stops, and keep a share of the fares (`src/eko/e7_conductor.js`).
 - **GPS:** a route line on the minimap and big map with the distance left, in both cities (`src/sys/s4_gps.js`).
@@ -308,3 +309,4 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 19. GPS route and distance in both cities; Eko City Phase 7 (Optimisation and testing): memory fixes, long-drive, recovery and travel tests.
 20. Eko City conductor work: danfo shifts from any motor park.
 21. Eko City walk-in workshops; fixed the hawker buy prompt.
+22. Christmas in both cities: trees, lights, a present at home, fireworks.

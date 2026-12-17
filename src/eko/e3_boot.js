@@ -81,7 +81,7 @@ try{
   await step('Laying the roads…'); ekoPlanRoads(); ekoRoads();
   await step('Building the bridges…'); ekoBridges();
   await step('Raising the landmarks…'); ekoLandmarks();
-  await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns();
+  await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns(); ekoHome(); ekoModels(); ekoAnimals();
   await step('Mapping the routes…'); ekoTransportStatic();
   await step('Merging geometry…'); SB.build(scene); initBloom();
   await step('Waking up Eko…'); buildParticles(); if(fountainPts) fountainPts.visible=false; if(smokePts) smokePts.visible=false; buildMinimap(); ekoTransportInit(); buildZones();

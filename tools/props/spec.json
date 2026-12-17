@@ -1,0 +1,381 @@
+[
+{
+"key": "house",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "house_02",
+"scale": 0.01,
+"hi": 6000,
+"lo": 2000,
+"recol": [
+[
+"#b4b4b4",
+"#efe3cb",
+30
+],
+[
+"#a69b97",
+"#e2d3b8",
+20
+],
+[
+"#61524b",
+"#5b3a26",
+24
+],
+[
+"#4d4543",
+"#4a3020",
+16
+],
+[
+"#353535",
+"#8a3b26",
+8
+],
+[
+"#343434",
+"#8a3b26",
+8
+],
+[
+"#333333",
+"#7c3422",
+8
+]
+]
+},
+{
+"key": "drum_blue",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "barrel_a002",
+"scale": 0.01,
+"hi": 260,
+"lo": 60
+},
+{
+"key": "drum_red",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "barrel_a003",
+"scale": 0.01,
+"hi": 260,
+"lo": 60
+},
+{
+"key": "wheelbarrow",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "cart_c001",
+"scale": 0.01,
+"hi": 220,
+"lo": 80
+},
+{
+"key": "pushcart",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "car_09",
+"scale": 0.01,
+"hi": 420,
+"lo": 150
+},
+{
+"key": "crate",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "cratebox_a007",
+"scale": 0.01,
+"hi": 200,
+"lo": 40
+},
+{
+"key": "crate_open",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "cratebox_d001",
+"scale": 0.01,
+"hi": 120,
+"lo": 40
+},
+{
+"key": "bench_park",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "bench_a001",
+"scale": 0.01,
+"hi": 300,
+"lo": 100
+},
+{
+"key": "bench_slab",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "bench_c001",
+"scale": 0.01,
+"hi": 160,
+"lo": 40
+},
+{
+"key": "chair",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "chair_a002",
+"scale": 0.01,
+"hi": 160,
+"lo": 40
+},
+{
+"key": "table",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "table_a001",
+"scale": 0.01,
+"hi": 160,
+"lo": 40
+},
+{
+"key": "bucket",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "bucket_a001",
+"scale": 0.01,
+"hi": 220,
+"lo": 40
+},
+{
+"key": "block",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "brick_a002",
+"scale": 0.01,
+"hi": 136,
+"lo": 24
+},
+{
+"key": "lantern",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "streetlight_a001",
+"scale": 0.015,
+"hi": 260,
+"lo": 60
+},
+{
+"key": "tree_fruit",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "tree_10",
+"scale": 0.014,
+"hi": 600,
+"lo": 160
+},
+{
+"key": "tree_round",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "tree_01",
+"scale": 0.013,
+"hi": 400,
+"lo": 120
+},
+{
+"key": "tankstand",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "farmstractures_25",
+"scale": 0.0075,
+"hi": 900,
+"lo": 300
+},
+{
+"key": "footbridge",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "bridge_03",
+"scale": 0.01,
+"hi": 1400,
+"lo": 500
+},
+{
+"key": "rock",
+"fbx": "farm.fbx",
+"tex": "textures/color_1024x1024.jpg",
+"node": "rocks_01",
+"scale": 0.01,
+"hi": 300,
+"lo": 90
+},
+{
+"key": "k_bld_a",
+"fbx": "Models/FBX format/building-a.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_b",
+"fbx": "Models/FBX format/building-b.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_c",
+"fbx": "Models/FBX format/building-c.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_e",
+"fbx": "Models/FBX format/building-e.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_f",
+"fbx": "Models/FBX format/building-f.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_i",
+"fbx": "Models/FBX format/building-i.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_l",
+"fbx": "Models/FBX format/building-l.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_m",
+"fbx": "Models/FBX format/building-m.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_q",
+"fbx": "Models/FBX format/building-q.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_r",
+"fbx": "Models/FBX format/building-r.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_s",
+"fbx": "Models/FBX format/building-s.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_t",
+"fbx": "Models/FBX format/building-t.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_k",
+"fbx": "Models/FBX format/building-k.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_bld_h",
+"fbx": "Models/FBX format/building-h.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 2600,
+"lo": 700,
+"warm": 1
+},
+{
+"key": "k_tank",
+"fbx": "Models/FBX format/detail-tank-large.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 566,
+"lo": 200,
+"warm": 1
+},
+{
+"key": "k_tank_s",
+"fbx": "Models/FBX format/detail-tank.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 310,
+"lo": 120,
+"warm": 1
+},
+{
+"key": "k_watertower",
+"fbx": "Models/FBX format/water-tower.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 968,
+"lo": 320,
+"warm": 1
+},
+{
+"key": "k_chimney",
+"fbx": "Models/FBX format/chimney-large.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.08,
+"hi": 218,
+"lo": 100,
+"warm": 1
+},
+{
+"key": "k_solar",
+"fbx": "Models/FBX format/solar-panel-landscape-group.fbx",
+"tex": "Models/FBX format/Textures/colormap.png",
+"scale": 0.05,
+"hi": 400,
+"lo": 150,
+"warm": 1
+}
+]

@@ -222,7 +222,7 @@ function setQuality(v){ quality=v; const sh=v!=='low'; renderer.shadowMap.enable
 function setTime(v){ todMode=v; if(v!=='auto') tod=PRESET[v]; }
 function honk(){ sfx.horn(); hornT=simTime; }
 const GROUPS=[
-  {label:'Vehicle',opts:[['muscle',()=>state.owned.muscle?'Muscle':'Muscle (locked)'],['bike',()=>state.owned.bike?'Motorbike':'Motorbike (locked)'],['coupe','Coupe'],['sports',()=>state.owned.sports?'Sports':'Sports (locked)'],['pickup',()=>state.owned.pickup?'Pickup':'Pickup (locked)'],['buggy',()=>state.owned.buggy?'Buggy':'Buggy (locked)']],get:()=>player.type,set:v=>{ if(!state.owned[v]){ setWaypoint(SHOP_DOORS.dealer.x,SHOP_DOORS.dealer.z,'Lumen Motors'); showToast('Buy it at Lumen Motors. It’s on your map.',2400); return; } setVehicle(v); showToast(VEH[v].name,1200); }},
+  {label:'Vehicle',opts:[['muscle',()=>state.owned.muscle?'Muscle':'Muscle (locked)'],['bike',()=>state.owned.bike?'Motorbike':'Motorbike (locked)'],['chopper',()=>state.owned.chopper?'Chopper':'Chopper (locked)'],['coupe','Coupe'],['sports',()=>state.owned.sports?'Sports':'Sports (locked)'],['pickup',()=>state.owned.pickup?'Pickup':'Pickup (locked)'],['buggy',()=>state.owned.buggy?'Buggy':'Buggy (locked)']],get:()=>player.type,set:v=>{ if(!state.owned[v]){ setWaypoint(SHOP_DOORS.dealer.x,SHOP_DOORS.dealer.z,'Lumen Motors'); showToast('Buy it at Lumen Motors. It’s on your map.',2400); return; } setVehicle(v); showToast(VEH[v].name,1200); }},
   {label:'Driving camera',opts:['Chase','High','Hood','Orbit','Bumper','Cinematic','Top-down'].map((n,i)=>[i,n]),get:()=>camMode,set:v=>{ camMode=v; cine=null; }},
   {label:'On-foot camera',opts:['Normal','Over the shoulder','Far','First person','Top-down'].map((n,i)=>[i,n]),get:()=>footCam,set:v=>footCam=v},
   {label:'Radio',opts:[[0,'Off'],[1,'Flash 85'],[2,'Lumen Chill']],get:()=>radio.st,set:v=>{ radio.st=v; radioAnnounce(); }},
@@ -302,7 +302,7 @@ function frame(now){
   setFocus(); if(onFoot) updateAvatar(dt); else updatePlayer(dt); setFocus(); updateAI(dt); updateNPCs(dt); updateMission(dt); updatePolice(dt); updateStreet(dt); updateGTA(dt); updateTransit(dt); updateVehFX(dt); updateEggs(dt); updateClub(dt); updateChars(dt); updateInteract(); updateBubbles(dt);
   if(homeTVC&&indoor&&indoor.id==='home'&&frameN%4===0){ tvDraw(homeTVC.getContext('2d'),320,180,simTime,tvCh); homeTVTex.needsUpdate=true; }
   if(saveT>0){ saveT-=dt; if(saveT<=0) saveGame(); }
-  updatePeds(dt); updateCoins(dt); updateRace(dt);
+  updatePeds(dt); updateAnimals(dt); updateCoins(dt); updateRace(dt);
   updateWorld(dt); updateParticles(dt); updateEnv(dt); updateCamera(dt); sfx.update(); updateHUD(dt); drawMinimap();
   renderFrame();
   requestAnimationFrame(frame);

@@ -6,7 +6,7 @@
 // Credits (CC-BY-4.0): "Honda CB 750 F Super Sport 1970" by Alex.Ka. and "3D Model – Passenger Tricycle (Keke Napep)"
 // by Flashtech Studio, both on Sketchfab. Simplified and recoloured for the game.
 const RIDEG={};
-function rideRaw(key,lod){ const A=window.PL_RIDES&&PL_RIDES[key]; if(!A||!window.fflate) return null; const m=A[lod]||A.hi||A.lo; if(!m) return null;
+function rideRaw(key,lod){ const A=(window.PL_RIDES&&PL_RIDES[key])||(window.PL_PROPS&&PL_PROPS[key]); if(!A||!window.fflate) return null; const m=A[lod]||A.hi||A.lo; if(!m) return null;
   if(m._d) return m._d; const bin=Uint8Array.from(atob(m.z),c=>c.charCodeAt(0)), buf=fflate.unzlibSync(bin).buffer, [nv,ni]=m.n;
   return m._d={pos:new Int16Array(buf,0,nv*3),col:new Uint8Array(buf,nv*6,nv*3),idx:new Uint16Array(buf,m.io,ni),bb:m.bb}; }
 // flat-shaded geometry (one colour per face) with the attributes mergeItems and the vehicle code expect
@@ -21,11 +21,19 @@ function rideGeo(key,lod,paint){ const ck=key+'|'+lod+'|'+(paint||''); if(ck in 
 // put a ride model (or a baked rider) into a Batcher, like put() does for boxes
 function ridePut(B,key,lod,paint,x,y,z,ry){ const g=rideGeo(key,lod,paint); if(!g) return false; _e.set(0,ry||0,0,'YXZ'); _q.setFromEuler(_e); _m.compose(_p.set(x,y,z),_q,_s.set(1,1,1)); B.push('lam',g,_m,null); return true; }
 
+// static models from window.PL_PROPS (src/propassets.html, built by tools/props/): the player's house, Kenney factories, farm-pack props.
+// mdlPut adds one to a Batcher (merged per material like every other static prop); Low quality takes the 'lo' version where there is one.
+function mdlLod(){ return (typeof quality!=='undefined'&&quality==='low')?'lo':'hi'; }
+function hasMdl(key){ return !!(window.PL_PROPS&&PL_PROPS[key]); }
+function mdlSize(key){ const A=window.PL_PROPS&&PL_PROPS[key]; if(!A) return null; const b=(A.hi||A.lo).bb; return [b[1][0]-b[0][0],b[1][1]-b[0][1],b[1][2]-b[0][2]]; }
+function mdlPut(B,key,x,y,z,ry,sc,paint){ const g=rideGeo(key,mdlLod(),paint); if(!g) return false; sc=sc||1; _e.set(0,ry||0,0,'YXZ'); _q.setFromEuler(_e); _m.compose(_p.set(x,y,z),_q,_s.set(sc,sc,sc)); B.push('lam',g,_m,null); return true; }
+
 // ---------- sitting a character down: hips on the seat, feet on the pegs or floor, hands on the bars ----------
 // seat poses in the vehicle's own space (metres, +Z forward, y up from the ground)
 const SEATS={
   honda:   {hip:[0,0.93,-0.16], foot:[0.21,0.37,0.10], hand:[0.31,1.06,0.44], lean:0.32},
   hondaPax:{hip:[0,0.99,-0.62], foot:[0.23,0.42,-0.40], hand:[0.17,1.04,-0.34], lean:0.12},
+  harley:  {hip:[0,0.80,-0.30], foot:[0.25,0.40,0.42], hand:[0.34,1.28,0.32], lean:-0.06},
   kekeDrv: {hip:[0,0.86,0.30], foot:[0.17,0.36,0.78], hand:[0.30,1.06,0.80], lean:0.22},
   kekePaxL:{hip:[-0.26,0.82,-0.55], foot:[0.12,0.30,-0.05], hand:[0.13,0.78,-0.25], lean:0.04},
   kekePaxR:{hip:[0.26,0.82,-0.55], foot:[0.12,0.30,-0.05], hand:[0.13,0.78,-0.25], lean:0.04},
@@ -74,6 +82,12 @@ function chBake(P){ const m=P.inst.mesh, g=m.geometry, n=g.attributes.position.c
 // ---------- the player's motorbike: the Honda, with the player sitting on it ----------
 if(window.PL_RIDES&&PL_RIDES.honda&&VEH.bike){ VEH.bike.ride='honda'; VEH.bike.seat='honda';
   VEH.bike.lights=[[0,1.0,0.86,0.2,0.16,0.05,'head'],[0,0.80,-1.06,0.14,0.07,0.05,'tail']]; }
+// a second motorbike: the Harley-Davidson Seventy-Two (a low cruiser with tall bars), sold at Lumen Motors as the Chopper
+if(window.PL_RIDES&&PL_RIDES.harley&&VEH.bike){
+  VEH.chopper=Object.assign({},VEH.bike,{name:'Chopper',ride:'harley',seat:'harley',len:2.3,max:42,acc:20,turn:2.05,grip:10.5,eye:1.5,
+    lights:[[0,0.86,0.45,0.15,0.13,0.05,'head'],[0,0.62,-1.13,0.14,0.07,0.05,'tail']]});
+  PCOL.chopper='#7d1414'; state.paint.chopper=state.paint.chopper||'#7d1414'; PRICES.chopper=1500; DESC.chopper='Low, loud and laid back, with tall bars.';
+  if(!VTYPES.includes('chopper')) VTYPES.push('chopper'); }
 { const _vp=vparts; vparts=function(def,paint,wheels,lights){ if(def&&def.ride){ const g=rideGeo(def.ride,'hi',paint); if(g) return g; } return _vp(def,paint,wheels,lights); }; }
 { const _wg=wheelGeo; let empty=null; wheelGeo=function(def){ if(def&&def.ride&&rideGeo(def.ride,'hi')){ if(!empty){ empty=new T.BufferGeometry(); empty.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3)); empty.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0]),3)); } return empty; } return _wg(def); }; }
 { const _xc=exitCar; exitCar=function(){ const riding=av.p&&av.p.g.parent===player.body; _xc(); if(riding&&av.p.g.parent!==player.body) chUnseat(av.p); }; }

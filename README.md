@@ -43,6 +43,13 @@ Vibe: a fictional coastal city at sunset, with neon Art Deco hotels, palms, a sy
 - "3D Model – Passenger Tricycle (Keke Napep)" by Flashtech Studio (https://sketchfab.com/Flashtech). These are the Eko kekes.
 - Both are simplified and recoloured (see `tools/rides/`). Riders and passengers are the game's own characters, posed on the seats.
 
+### Chopper, props, your house and animals (supplied by the user)
+- **Chopper:** "Harley-Davidson Seventy-Two HD FXT 2015" by Alex.Ka. (https://sketchfab.com/Alex.Ka.), CC-BY-4.0. A second player motorbike (`VEH.chopper`, $1500 at Lumen Motors). Simplified and recoloured in `tools/rides/` (`harley.json`).
+- **Kenney City Kit Industrial 2.0** (www.kenney.nl), CC0. Factories, tanks, a water tower and chimneys: the Kenney harbour block in Port Lumen (block 2,3) and the tank farm and factories in the Port of Eko. Recoloured warmer (`warm` in `tools/props/spec.json`).
+- **LowPoly Farm Pack 02** (user supplied, same seller and palette as the LowPoly Cars pack; no licence file came with it). Your house (`house_02`, recoloured cream, timber and red roof), oil drums, crates, push carts, wheelbarrows, benches, lanterns, fruit trees, a footbridge and rocks.
+- **Animals Free pack** (user supplied; no licence file came with it). Chickens, dogs, cats, deer and horses with idle, walk and run (and eat for the horse). See `src/p19_animals.js`. The penguin and tiger in the pack are not used: neither fits a park or a Lagos street.
+- A "Jason's House" model was also uploaded. It was not used: it is a fan recreation of a GTA 6 location (CC-BY-NC-4.0), and the game does not copy GTA's assets.
+
 ### Characters (from the user's uploaded Quaternius "Ultimate Modular Men/Women" packs, CC0)
 - **All 21 models are embedded:** 11 men (Adventurer, Spacesuit, Beach, Suit, Casual_2, Farmer, Casual_Hoodie, King, Punk, Swat, Worker) and 10 women (Adventurer, Casual, Formal, Medieval, Punk, SciFi, Soldier, Suit, Witch, Worker).
 - **Animations kept:** Idle, Walk, Run, Wave, Interact, HitRecieve, Punch_Right, Punch_Left, Kick_Right, Sword_Slash, Gun_Shoot, Idle_Gun_Pointing, Death, Roll. All men share the men's Punk animation set; all women share the women's Punk set.
@@ -171,6 +178,8 @@ The game is one async IIFE (`(async function(){ 'use strict'; ... })()`) assembl
 | `src/p15.js` | Neon Dash runner, final `consoleMenu()` |
 | `src/p16.js` | Public transport: buses, monorail stations, metro (`RIDE` state); at the end, **render zones** (`buildZones` / `zoneLayers`): everything north of z = -1500 (interiors) goes on layer 2, static city meshes on layer 1, and the camera only draws the zone you are in |
 | `src/p17.js` | **Real cars**: decodes `PL_CARS` (`carModel`), `modelGeo`, wraps `vparts` / `lightGeo` / `wheelGeo` / `setVehicle`, `CAR_MAP` (which `VEH` type uses which model), adds the `offroad` type |
+| `src/p18_rides.js` | Ride models (`PL_RIDES`) and prop models (`PL_PROPS`): `rideGeo`, `mdlPut`, `hasMdl`, `mdlSize`, rider seats (`SEATS`), the Chopper |
+| `src/p19_animals.js` | Animals: `anModel`, `anInstance`, herds and `updateAnimals`, `plAnimals` for Port Lumen |
 | `src/travel.js` | World travel (both pages): shared profile (`shared-profile-v1`), `travelTo()`, loading screen, Menu → Travel. Port Lumen only: the travel desk on the beach by the pier, arrival placement, profile merge on load |
 | `src/p6b.js` | Error and Lite-mode safety net, `window.__pl` test hooks, **build sequence** (`buildGround` … `buildMinimap`), init, starts `frame()` |
 
@@ -221,6 +230,15 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 - Each face samples one texel of the 1024 palette texture, so colours are baked per vertex; the body-paint colour is marked so the game can respray it.
 - Wheels are split off by connected components and the car is centred on its axles.
 - `spec.json` lists `[key, FBX object name, paint RGB, flip]`. Add a line there and an entry in `CAR_MAP` (p17) to bring in another car.
+
+### Prop pipeline (`tools/props/`)
+- `bake.html` + `bake.js` load each FBX listed in `spec.json` in headless Chromium and write a triangle soup: world positions plus the palette colour under each triangle's UV centre.
+- `pack.js` turns each soup into the ride format (rotate, scale, centre, ground at y=0, recolour, weld, simplify to a hi and a lo version with meshoptimizer). `make_props.js` writes `src/propassets.html` (`window.PL_PROPS`).
+- In game, `mdlPut(B,key,x,y,z,ry,sc)` (p18_rides) merges a prop into a static batch; `ekoPlace` / `ekoFit` (eko/e2c_streets) find free spots in Eko.
+
+### Animal pipeline (`tools/animals/`)
+- `anim.html` + `anim.js` (headless Chromium, FBXLoader) bake each skinned animal to its rest pose, sample `Texture_1.png` per triangle into a small palette, and keep the idle, walk, run and eat clips. Output is one packed blob per animal in `src/animalassets.html` (`window.PL_ANIMALS`, about 400 KB).
+- Runtime (`p19_animals.js`): worlds list herds with `animalHerd(kind,x,z,r,n,rMin)`. Herds are built only within 85 m of the player, at most 14 animals at once (3 on Low, and on Low only while on foot, to keep Mushin inside its draw-call budget). Animals wander, idle and run from the player or a fast car.
 
 ### Character asset pipeline (`tools/`)
 - `conv3.html`, served over http, loads an FBX with three.js FBXLoader in headless Chromium.
@@ -273,3 +291,4 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 13. Render zones for smoother frames, six real cars from the LowPoly Cars 01 pack, new Off-roader.
 14. Fixed camera shake while walking and shadow shimmer.
 15. Eko City Phase 1: audit and plan (`docs/`), no game code changed (current version).
+16. Added the user's packs: the Chopper (Harley), Kenney industrial buildings, farm props, a new player house in both cities, and animated chickens, dogs, cats, deer and horses.

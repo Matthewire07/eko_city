@@ -1,0 +1,21 @@
+<!doctype html><html><body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.6.10/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSCurve.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script>
+// Static FBX -> triangle soup with the palette texture's colour per corner (world space, source units).
+// Used by bake.js; pack.js then orients, scales, simplifies and quantises.
+const FILES={}, TEX={};
+async function fbx(f){ if(!FILES[f]){ const o=await new THREE.FBXLoader().loadAsync(f); o.updateMatrixWorld(true); FILES[f]=o; } return FILES[f]; }
+async function tex(f){ if(!TEX[f]){ const im=new Image(); im.src=f; await im.decode(); const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); TEX[f]={w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data}; } return TEX[f]; }
+async function bake(file,texf,node){ const o=await fbx(file), T=await tex(texf); const src=node?o.getObjectByName(node):o; if(!src) throw new Error('no node '+node);
+  const P=[], C=[], v=new THREE.Vector3();
+  src.traverse(m=>{ if(!m.isMesh) return; const g=m.geometry, pa=g.attributes.position, uv=g.attributes.uv, idx=g.index, N=idx?idx.count:pa.count;
+    // colour from the palette at the middle of each triangle's UVs (corners can sit on a swatch edge)
+    for(let t=0;t<N;t+=3){ let u=0,w=0; for(let k=0;k<3;k++){ const i=idx?idx.getX(t+k):t+k; v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld); P.push(+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)); if(uv){ u+=uv.getX(i); w+=uv.getY(i); } }
+      let r=200,gg=200,b=200; if(uv){ u/=3; w/=3; u-=Math.floor(u); w-=Math.floor(w); const x=Math.min(T.w-1,Math.floor(u*T.w)), y=Math.min(T.h-1,Math.floor((1-w)*T.h)), k=(y*T.w+x)*4; r=T.d[k]; gg=T.d[k+1]; b=T.d[k+2]; }
+      for(let k=0;k<3;k++) C.push(r,gg,b); } });
+  return {P,C}; }
+</script></body></html>

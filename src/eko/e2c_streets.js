@@ -255,6 +255,8 @@ function plDrawItem(B,it,P){ const s=P?P.s:1, lo=quality==='low';
   else if(it.k==='gen'){ if(!lo) pb(B,'lam',it.c,it.x,0,it.z,1.3,1.0,0.8); }
   else if(it.k==='tree') plTree(B,it.x,it.z,it.s,it.kind);
   else if(it.k==='shed'){ for(const sx of [-1,1]) for(const sz of [-1,1]) pb(B,'lam','#6a5a4a',it.x+sx*(it.w/2-0.2),0,it.z+sz*2.05,0.15,3.2,0.15);
+  if(it.k==='shed'&&typeof hasMdl==='function'&&hasMdl('drum_blue')){ const h=mdlHash(it.x,it.z), sx=h<0.5?1:-1, dx=it.x+sx*(it.w/2-0.75);   // oil drums and a wheelbarrow under the shed roof
+    mdlPut(B,h<0.3?'drum_red':'drum_blue',dx,0,it.z-1.3,h*6); if(h>0.4) mdlPut(B,'drum_red',dx,0,it.z-0.6,h*9); if(h>0.6&&it.w>4.5) mdlPut(B,'wheelbarrow',it.x-sx*(it.w/2-0.9),0,it.z+0.6,h>0.8?0:Math.PI); }
     put('corr','box',it.c,it.x,3.25,it.z,it.w+0.6,0.1,it.d+0.6,0,0.08*s,0,B); pb(B,'lam','#4a3f35',it.x,0,it.z,2.2,0.9,1.0); }
   else if(it.k==='tyres'){ if(!lo) for(let k=0;k<it.n;k++) put('lam','cyl6','#1c1c1c',it.x+(k%2)*0.25,0.15+k*0.28,it.z,1.2,0.26,1.2,k,0,0,B); }
   else if(it.k==='sign'){ if(it.wall) plSign(B,it.sign,it.x,it.y,it.z,3.4,0.65,it.ry); else { pb(B,'lam','#5a4a3e',it.x,0,it.z,0.12,2.2,0.12); plSign(B,it.sign,it.x,2.6,it.z,2.6,0.8,it.ry); } }
@@ -345,3 +347,72 @@ function plWires(wires,a,b){ for(const [o,y,sag] of PL_LINES.slice(0,a.n||6)){ c
     skyU.hor.value.lerp(_c,a*0.75); skyU.top.value.lerp(_c,a*0.55); skyU.sunVis.value*=1-0.25*a;
     scene.fog.color.copy(skyU.hor.value); renderer.setClearColor(scene.fog.color);
     scene.fog.near=lerp(scene.fog.near,60,a*0.6); scene.fog.far=lerp(scene.fog.far,700,a*0.6); }; }
+
+// ---------- the player's house in Eko City: the same timber house as in Port Lumen, on the lawn of a Royal Ikoyi compound ----------
+// Searched without random numbers (the city's layout depends on the order of PR_ draws), after every compound has its gate, trees and hedges.
+const EKO_HOME={x:0,z:0,ok:false};
+function ekoHome(){ if(typeof hasMdl!=='function'||!hasMdl('house')) return; const [w,h,d]=mdlSize('house'), W=w+1, D=d+1;
+  const free=(x,z)=>{ const x0=x-W/2, z0=z-D/2, x1=x+W/2, z1=z+D/2+4;   // plus 4 m in front of the door
+    return !lgBHit(x0,z0,x1,z1)&&!plOccHit(x0,z0,x1,z1)&&plOK(x0,z0,x1,z1)&&!roadHit(x0,z0,x1,z1,0); };
+  for(const [x0,z0,x1,z1] of PL_COMPOUNDS){ let best=null;
+    for(let z=z1-D/2-6;z>z0+D/2+1;z-=1.5) for(let x=x0+W/2+1.5;x<x1-W/2-1.5;x+=1.5) if(free(x,z)){ const sc=Math.abs(x-(x0+x1)/2)+Math.abs(z-(z1-D/2-8)); if(!best||sc<best.sc) best={x,z,sc}; }
+    if(!best) continue;
+    const {x,z}=best; mdlPut(SB,'house',x,0,z,0); occ(x,z,w-0.6,d-0.6,h);
+    put('lam','box','#b9b2a4',x,0.02,z+d/2+1.6,3.2,0.06,3.2,0,0,0,SB);   // paving in front of the door
+    Object.assign(EKO_HOME,{x,z:z+d/2+1.8,ok:true});
+    addInter({x:EKO_HOME.x,z:EKO_HOME.z,r:2.2,label:()=>'Your House',cond:()=>onFoot,act:bedMenu});
+    return; }
+  console.warn('[eko] no free spot for the player\'s house');
+}
+
+// ---------- models from the user's packs, added where they fit (no random numbers: spots come from a scan, variety from a hash) ----------
+// Port of Eko: Kenney factories, a tank farm and a water tower between the warehouses. Mechanic yards: oil drums and wheelbarrows.
+// Markets: omolanke push carts, crates. Building sites: wheelbarrows and drums. All merged per chunk like the other street props.
+function mdlHash(x,z){ let h=Math.imul(Math.round(x*10)|0,73856093)^Math.imul(Math.round(z*10)|0,19349663); h^=h>>>13; h=Math.imul(h,0x5bd1e995); return ((h^(h>>>15))>>>0)/4294967296; }
+function ekoFree(x0,z0,x1,z1,m,inLm){ m=m||0; x0-=m; z0-=m; x1+=m; z1+=m;
+  if(lgBHit(x0,z0,x1,z1)||plOccHit(x0,z0,x1,z1)||roadHit(x0,z0,x1,z1,1)) return false;
+  if(inLm){ if(isWater(x0,z0)||isWater(x1,z1)||isWater(x0,z1)||isWater(x1,z0)) return false; } else if(!plOK(x0,z0,x1,z1)) return false;   // plOK keeps plots out of landmarks; the markets are landmarks
+  for(const [cx,cz] of CONTAINERS) if(cx+6>x0&&cx-6<x1&&cz+1.3>z0&&cz-1.3<z1) return false;
+  for(const w of WALLS) if(w[2]>x0&&w[0]<x1&&w[3]>z0&&w[1]<z1) return false;
+  return true; }
+// footprint of a model turned by ry (quarter turns only)
+function mdlFoot(key,ry,sc){ const s=mdlSize(key); if(!s) return null; const q=Math.abs(Math.sin(ry||0))>0.5; return [(q?s[2]:s[0])*(sc||1),s[1]*(sc||1),(q?s[0]:s[2])*(sc||1)]; }
+// ekoPlace keeps the first spot of each model in EKO_MODELS.at, for tests
+function ekoPlace(key,x,z,ry,sc,solid){ const f=mdlFoot(key,ry,sc); if(!f) return false; if(!EKO_MODELS.at[key]) EKO_MODELS.at[key]=[Math.round(x),Math.round(z)]; occ(x,z,f[0],f[2],solid===false?0:f[1]); lgAddF({t:'fn',x,z,fn:B=>mdlPut(B,key,x,0,z,ry,sc)}); return true; }
+// first free spot for a model on a grid over a rectangle, scanning from (x0,z0)
+function ekoFit(key,ry,x0,z0,x1,z1,step,margin,sc){ const f=mdlFoot(key,ry,sc); if(!f) return null; const [w,,d]=f;
+  for(let z=z0+d/2;z<=z1-d/2;z+=step) for(let x=x0+w/2;x<=x1-w/2;x+=step) if(ekoFree(x-w/2,z-d/2,x+w/2,z+d/2,margin)) return {x,z}; return null; }
+const EKO_MODELS={factories:0,tanks:0,market:0,site:0,at:{}};
+function ekoModels(){ if(typeof hasMdl!=='function'||!hasMdl('k_bld_a')) return; const Q=HP;
+  // Port of Eko, away from the quay cranes (x > -505)
+  { const d=DIST_BY_ID.apapa, X0=d.x0+8, X1=-512, Z0=d.z0+8, Z1=d.z1-8;
+    const tf=(()=>{ for(let z=Z0+16;z<Z1-16;z+=6) for(let x=X0+16;x<X1-16;x+=6) if(ekoFree(x-16,z-16,x+16,z+16,1)) return {x,z}; return null; })();
+    if(tf){ for(const [a,b] of [[-8,-8],[8,-8],[-8,8],[8,8]]) if(ekoPlace('k_tank',tf.x+a,tf.z+b,0)) EKO_MODELS.tanks++;
+      put('lam','box','#8e8a82',tf.x,1.1,tf.z,18,0.45,0.45,0,0,0,SB); put('lam','box','#8e8a82',tf.x,1.1,tf.z,0.45,0.45,18,0,0,0,SB); }   // pipes between the tanks
+    const KF=['k_bld_r','k_bld_a','k_bld_q','k_bld_b','k_bld_l','k_bld_e','k_bld_c','k_bld_t','k_bld_f','k_bld_m'];
+    for(let k=0;k<KF.length&&EKO_MODELS.factories<7;k++){ const ry=(k%2)*Q, p=ekoFit(KF[k],ry,X0,Z0+k*40,X1,Z1,5,2); if(p&&ekoPlace(KF[k],p.x,p.z,ry)) EKO_MODELS.factories++; }
+    const wt=ekoFit('k_watertower',0,X0,Z0+200,X1,Z1,5,2); if(wt) ekoPlace('k_watertower',wt.x,wt.z,0);
+    for(let k=0;k<3;k++){ const p=ekoFit('k_tank_s',Q,X0,Z0+120+k*120,X1,Z1,4,1.5); if(p) ekoPlace('k_tank_s',p.x,p.z,Q); } }
+  // Isale and Oyingbo markets: push carts and crates in the open corners
+  for(const L of LANDMARKS){ if(L.n!=='Isale Market'&&L.n!=='Oyingbo Market') continue; let n=0;
+    for(let z=L.z-L.d/2+3;z<L.z+L.d/2-3&&n<14;z+=2.5) for(let x=L.x-L.w/2+3;x<L.x+L.w/2-3&&n<14;x+=2.5){ const h=mdlHash(x,z); if(h>0.3) continue;
+      const key=h<0.1?'pushcart':h<0.2?'crate':'crate_open', ry=h<0.1?(h<0.05?0:Q):h*20, f=mdlFoot(key,ry);
+      if(!ekoFree(x-f[0]/2,z-f[2]/2,x+f[0]/2,z+f[2]/2,0.6,true)) continue; ekoPlace(key,x,z,ry); n++; EKO_MODELS.market++;
+      if(key==='crate'&&ekoFree(x+0.35,z-0.3,x+0.95,z+0.3,0,true)){ ekoPlace('crate',x+0.62,z,0.2); } } }
+  // building sites: a wheelbarrow and a drum by the frame
+  for(const [cx,cz,w,dd] of CONSTRUCTION){ const x=cx+w/2+1.4, z=cz; if(ekoFree(x-0.5,z-1,x+0.5,z+1,0.3)){ ekoPlace('wheelbarrow',x,z,0); EKO_MODELS.site++; }
+    const x2=cx-w/2-1, z2=cz+dd/4; if(ekoFree(x2-0.4,z2-0.4,x2+0.4,z2+0.4,0.2)) ekoPlace('drum_blue',x2,z2,0); }
+}
+// Animals in Eko: chickens in Mainland compounds and the markets, a few dogs and cats on the residential plots,
+// and horses on the Lekki beach, where horse rides are a weekend sight. Herds are only built near the player (see p19_animals.js).
+function ekoAnimals(){ if(typeof animalHerd!=='function'||!window.PL_ANIMALS) return;
+  ANIM_OK=(x,z)=>!roadHit(x-0.3,z-0.3,x+0.3,z+0.3,0.3)&&!isWater(x,z)&&!anWall(x,z);
+  const MAIN={dense:1,oldmarket:1,market:1,workshop:1,oldres:1,interchange:1,campus:1,stilts:0};
+  for(const P of PL_PLOTS){ const x=(P.a+P.b)/2, z=P.zf+P.s*1.6, d=districtAt(x,z); if(!d) continue; const h=mdlHash(x,z);
+    if(MAIN[d.style]&&(P.type==='old'||P.type==='bung'||P.type==='yard'||P.type==='two')&&h<0.09) animalHerd('chicken',x,z,3.5,3);
+    else if(MAIN[d.style]&&h>0.97) animalHerd('dog',x,z,6,1);
+    else if(h>0.955&&h<0.97) animalHerd('cat',x,z,4,1); }
+  for(const L of LANDMARKS){ if(L.n!=='Isale Market'&&L.n!=='Oyingbo Market') continue;
+    for(const [fx,fz] of [[-0.3,-0.3],[0.3,0.25],[-0.25,0.3]]) animalHerd('chicken',L.x+fx*L.w,L.z+fz*L.d,6,4); }
+  animalHerd('horse',975,778,14,2); animalHerd('horse',1080,777,12,2);
+}

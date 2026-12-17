@@ -271,6 +271,9 @@ function buildMarket(cx,cz){
     put('lam','prism',cc,x,SW+2.5,z,2.0,0.9,3.6,ry+HP);
     for(let q=0;q<5;q++){ const [ox,oz]=rot(ry,-1.2+q*0.6,R1(-.3,.3)); box('lam',pick(['#e74c3c','#f39c12','#27ae60','#f1c40f','#8e44ad']),x+ox,SW+0.9,z+oz,0.45,0.3,0.45,ry); }
   }
+  if(typeof hasMdl==='function'&&hasMdl('crate')) for(let k=0;k<8;k++){ const a=k/8*TAU+0.39+TAU/16, x=cx+Math.sin(a)*13.5, z=cz+Math.cos(a)*13.5, ry=a+Math.PI;
+    const m=['crate','pushcart','drum_blue','crate_open','wheelbarrow','crate','drum_red','crate_open'][k]; mdlPut(SB,m,x,SW,z,m==='pushcart'||m==='wheelbarrow'?ry+HP:ry);
+    if(m==='crate'){ const [ox,oz]=rot(ry,0.6,0); mdlPut(SB,'crate',x+ox,SW,z+oz,ry+0.3); mdlPut(SB,'crate',x+ox*0.5,SW+0.41,z+oz*0.5,ry+0.1); } }
 }
 function buildSuburb(cx,cz){
   for(const lx of [-1,1]) for(const lz of [-1,1]){
@@ -319,6 +322,7 @@ function buildPlayground(cx,cz){
   box('lam','#7f8c8d',cx+6,SW,cz+7,0.5,0.6,0.5); put('lam','box','#2ecc71',cx+6,SW+0.75,cz+7,0.4,0.1,5,0,0.15);
   for(let k=0;k<10;k++){ const a=k/10*TAU; (rng()<0.5?tree:pine)(cx+Math.sin(a)*16,cz+Math.cos(a)*16); }
   bench(cx,cz+13,Math.PI); bench(cx,cz-13,0);
+  if(typeof hasMdl==='function'&&hasMdl('bench_park')){ mdlPut(SB,'bench_park',cx-13,SW+0.08,cz+5,HP); mdlPut(SB,'bench_park',cx-13,SW+0.08,cz-2,HP); mdlPut(SB,'lantern',cx-13,SW+0.08,cz+1.5,0); mdlPut(SB,'tree_fruit',cx+12,SW+0.08,cz+3,0.7); }
 }
 const LAKE={x:0,z:2*P,r:12.5};
 function buildLake(cx,cz){
@@ -329,6 +333,10 @@ function buildLake(cx,cz){
   put('lam','cyl24','#7fb05a',cx+3,SW+0.15,cz-2,5,0.3,5); tree(cx+3,cz-2,1.1);
   for(let k=0;k<14;k++){ const a=k/14*TAU+R1(-.1,.1); tree(cx+Math.sin(a)*R1(16.5,18),cz+Math.cos(a)*R1(16.5,18)); }
   for(let k=0;k<4;k++){ const a=k/4*TAU+0.4; bench(cx+Math.sin(a)*14.2,cz+Math.cos(a)*14.2,a+Math.PI); }
+  if(typeof hasMdl==='function'&&hasMdl('footbridge')){   // models from the user's farm pack (no random numbers, so the town stays the same)
+    mdlPut(SB,'footbridge',cx+9.2,SW+0.02,cz-2,HP,0.78);
+    for(let k=0;k<6;k++){ const a=k/6*TAU+0.15; mdlPut(SB,'lantern',cx+Math.sin(a)*15.4,SW+0.1,cz+Math.cos(a)*15.4,a); }
+    mdlPut(SB,'rock',cx-9.5,SW+0.05,cz+6.5,0.6,0.55); mdlPut(SB,'rock',cx-4,SW+0.05,cz-11,2.2,0.4); mdlPut(SB,'rock',cx+4.6,SW+0.05,cz+0.6,1.3,0.3); }
 }
 function buildStadium(cx,cz){
   box('lam','#bdb6a8',cx,SW,cz,BLK,0.02,BLK);
@@ -347,6 +355,10 @@ function buildStadium(cx,cz){
   for(const s of [-1,1]){ put('s_Lumen Arena','plane',null,cx,SW+8,cz+s*(b+depth+0.65),8,1.6,1,s>0?0:Math.PI); }
 }
 function buildHarborBlock(cx,cz,type){
+  if(type==='kenney'&&!(typeof hasMdl==='function'&&hasMdl('k_bld_r'))) type='warehouse';
+  if(type==='kenney'){ for(const oz of [-9,9]) pick(['#9fb3c2','#c9b38f','#b7bfae','#d0d0cc','#8fa7a0','#c78b6b']);   // the warehouse rows drew these; keep the town the same
+    { for(const [k,x,z,ry] of [['k_bld_r',-6,-10,0],['k_tank_s',11,-10,HP],['k_bld_a',-7,9,Math.PI],['k_bld_e',9,9,Math.PI]]){ mdlPut(SB,k,cx+x,SW,cz+z,ry); const f=mdlSize(k), q=Math.abs(Math.sin(ry))>0.5; regWall(cx+x,SW,cz+z,(q?f[2]:f[0])-0.4,f[1],(q?f[0]:f[2])-0.4,0); }
+      mdlPut(SB,'k_watertower',cx+15,SW,cz+1,0); return; } }
   if(type==='warehouse'){
     for(const oz of [-9,9]){
       const c=pick(['#9fb3c2','#c9b38f','#b7bfae','#d0d0cc','#8fa7a0','#c78b6b']);
@@ -404,7 +416,7 @@ function buildStunt(cx,cz){
 }
 
 function buildBlocks(){
-  const HT={'2,1':'warehouse','3,1':'tanks','4,1':'containers','2,2':'containers','3,2':'factory','2,3':'warehouse','3,3':'containers','4,3':'factory','2,4':'warehouse','3,4':'containers','4,4':'tanks'};
+  const HT={'2,1':'warehouse','3,1':'tanks','4,1':'containers','2,2':'containers','3,2':'factory','2,3':'kenney','3,3':'containers','4,3':'factory','2,4':'warehouse','3,4':'containers','4,4':'tanks'};
   for(let i=-N;i<=N;i++) for(let j=-N;j<=N;j++){
     const cx=i*P, cz=j*P, sp=SPECIAL[i+','+j], d=districtOf(i,j);
     if(sp==='stunt'){ buildStunt(cx,cz); continue; }

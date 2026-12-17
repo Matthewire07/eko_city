@@ -321,8 +321,15 @@ const SHOP_BUILD={
     const zz=cz+BLK/2+3.6; for(const [a,b,w,d] of [[0,-2.6,8.4,0.3],[0,2.6,8.4,0.3],[-4.2,0,0.3,5.5],[4.2,0,0.3,5.5]]) box('lam','#e67e22',cx+a,0.012,zz+b,w,0.02,d);
     for(const s of [-1,1]) for(let k=0;k<3;k++) put('lam','cyl','#1b1d20',cx+s*9.5,SW+0.25+k*0.5,cz+BLK/2-2,1.2,0.48,1.2);
     staticCar('sports','#8e44ad',cx-6,cz,HP); midBuilding(cx,cz-12,30,12,R1(14,22),0,-1,'mid'+RI(0,7)); },
-  home(cx,cz){ const D=SHOP_DOORS.home=shopFront(cx,cz,0,-1,14,10,6.4,'house','#dfe9f2',null,null,'#fff3d6');
-    put('lam','prism','#4b4f57',D.bx,SW+6.4,D.bz,10.8,2.6,14.4,HP); box('lam','#86b05e',cx,SW,cz+6,36,0.1,22);
+  home(cx,cz){ let D;
+    if(typeof hasMdl==='function'&&hasMdl('house')){ // the player's house: a two-storey timber house from the user's farm pack, front door to the street
+      const e=BLK/2-4.5, Fz=cz-e, [w,h,d]=mdlSize('house');   // draws no random numbers, like the box facade it replaces, so the town stays the same
+      mdlPut(SB,'house',cx,SW,Fz+d/2,Math.PI); regWall(cx,SW,Fz+d/2,w-0.6,h,d-0.6,0);
+      D=SHOP_DOORS.home={x:cx,z:Fz-1.8,fx:0,fz:-1,ry:Math.atan2(0,-1),bx:cx,bz:Fz+d/2};
+      put('lam','box','#b9b2a4',cx,SW+0.02,Fz-1.2,3.2,0.06,2.4); }   // a paved step out to the pavement
+    else { D=SHOP_DOORS.home=shopFront(cx,cz,0,-1,14,10,6.4,'house','#dfe9f2',null,null,'#fff3d6');
+      put('lam','prism','#4b4f57',D.bx,SW+6.4,D.bz,10.8,2.6,14.4,HP); }
+    box('lam','#86b05e',cx,SW,cz+6,36,0.1,22);
     box('lam','#f2f2f2',cx+6,SW+0.1,cz+9,7,0.3,4); box('phong','#4fb6e0',cx+6,SW+0.1,cz+9,6.4,0.32,3.4);
     box('lam','#ece8df',cx+12,SW,cz-11,5,3,6.5); tree(cx-12,cz+10,1.2); pine(cx-15,cz+2,1.3); tree(cx+14,cz+4,1); bench(cx-6,cz+12,0); },
   arcade(cx,cz){ SHOP_DOORS.arcade=shopFront(cx,cz,-1,0,18,12,7,'mid5',null,'s_Pixel Arcade','#9b59b6','#e7c6ff');
@@ -369,7 +376,7 @@ function buildInteriors(){
     plant(cx+8,cz+5.5); plant(cx-8,cz+5.5); }
   { const I=room('dealer','Lumen Motors',2,30,22,'#e9edf1','#dfe6ee','phong'), {cx,cz,D}=I, bz=cz-D/2;
     put('s_Lumen Motors','plane',null,cx,3.6,bz+0.23,10,1.6,1,0);
-    for(const [x,t] of [[-12,'sports'],[-6,'muscle'],[0,'pickup'],[6,'buggy'],[12,'bike']]){
+    for(const [x,t] of [[-12.5,'sports'],[-7.5,'muscle'],[-2.5,'pickup'],[2.5,'buggy'],[7.5,'bike'],[12.5,'chopper']].filter(([,t])=>VEH[t])){
       put('lam','cyl24','#c9ced6',cx+x,0.15,cz-2,5.6,0.3,5.6); wb(cx+x,cz-2,5,5);
       const m=new T.Mesh(vparts(VEH[t],PCOL[t],true,true),M.phong); m.position.set(cx+x,0.3,cz-2); m.castShadow=true; scene.add(m); SHOWCARS.push(m);
       addInter({where:'dealer',x:cx+x,z:cz+2.2,r:1.9,label:()=>state.owned[t]?`${VEH[t].name} (owned)`:`${VEH[t].name}, ${money(PRICES[t])}`,act:()=>dealerCar(t)}); }

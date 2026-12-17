@@ -190,7 +190,7 @@ function throwProp(){ const pr=carry; if(!pr) return; carry=null; const fx=Math.
 const THROW_INTER={label:()=>'Throw '+(carry?carry.name:''),act:()=>throwProp()};
 // ---------- car doors, entering, carjacking ----------
 let ENT=null, doorT=0, doorTarget=0; const ABANDONED=[];
-function addDoor(d,color){ if(d===VEH.buggy||player.type==='buggy'||player.type==='bus'||player.type==='bike') { player.door=null; return; }
+function addDoor(d,color){ if(d===VEH.buggy||player.type==='buggy'||player.type==='bus'||(d&&d.bike)) { player.door=null; return; }
   const p0=d.parts[0], hgt=Math.min(0.62,p0[6]*0.95), hz=d.len*0.17;
   const piv=new THREE.Group(); piv.position.set(d.wid/2+0.015,p0[3],hz); const m=new THREE.Mesh(new THREE.BoxGeometry(0.06,hgt,1.15),new THREE.MeshPhongMaterial({color,shininess:70})); m.position.set(0.03,0,-0.575); m.castShadow=true;
   const win=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.45,0.95),new THREE.MeshPhongMaterial({color:'#22344a',shininess:90})); win.position.set(0.02,hgt/2+0.22,-0.6); piv.add(m,win); player.body.add(piv); player.door=piv; }

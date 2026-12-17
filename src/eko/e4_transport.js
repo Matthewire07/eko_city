@@ -375,7 +375,7 @@ function trDanfoTalk(dt){ if(indoor) return; for(const ai of TRF.list){ if((ai.k
 const TRL={brt:0,bike:0,warned:0,cool:0,coolB:0};
 function trRules(dt){ if(onFoot||indoor||RIDE) { TRL.brt=0; TRL.bike=0; return; } const r=rgAt(pos.x,pos.z); const moving=speedAbs>4;
   if(r&&r.E.brt&&!r.E.br&&Math.abs(r.lat)>1.9&&Math.abs(r.lat)<r.E.lanes[0]+1.4&&moving){ TRL.brt+=dt; if(TRL.brt>3&&simTime>TRL.cool){ TRL.cool=simTime+90; TRL.brt=0; const f=Math.min(25,state.cash); state.cash-=f; updateCash(); showToast('Traffic officers fined you $'+f+'. The BRT lane is for buses only',3200); } } else if(!(r&&r.E.brt)) TRL.brt=Math.max(0,TRL.brt-dt*0.5);
-  const banned=player.type==='bike'&&r&&(r.E.cls==='exp'||r.E.br||r.E.fam==='mod');
+  const banned=!!(player.def&&player.def.bike)&&r&&(r.E.cls==='exp'||r.E.br||r.E.fam==='mod');
   if(banned&&moving){ if(TRL.bike===0&&simTime>TRL.warned){ TRL.warned=simTime+30; showToast('Okadas are banned on expressways, bridges and the island. Get off this road',3200); } TRL.bike+=dt;
     if(TRL.bike>6&&simTime>TRL.coolB){ TRL.coolB=simTime+120; TRL.bike=0; const f=Math.min(30,state.cash); state.cash-=f; updateCash(); showToast('Task force caught you on a banned road: $'+f+' fine',3200); } } else TRL.bike=Math.max(0,TRL.bike-dt*(moving?0.7:1)); }
 

@@ -31,7 +31,7 @@ const PL_HAND=[['PURE WATER SOLD HERE','#ffffff','#c8102e'],['VULCANIZER','#f4d0
 // signs that only Phase 5 places (viewing centres). They go after PL_HAND in the atlas so the seeded sign picks,
 // which choose from PL_HAND.length, do not change. The clubs are made up.
 const PL_HAND_X=[['BABA TEE VIEWING CENTRE','#1a3a7a','#ffffff'],['LAGOON UTD vs MAINLAND FC · N300','#f4d03f','#1a1a1a'],
-  ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0']];
+  ['GOOD LUCK VIEWING CENTRE','#0f6b4f','#ffffff'],['EKO STARS vs HARBOUR CITY · N200','#ffffff','#c8102e'],['OLUWASEUN SPORTS VIEWING CENTRE','#7a2e1e','#ffe9b0'],['AJEG COMMUNITY PITCH','#1f6b3a','#ffffff']];
 const PL_HAND_ALL=PL_HAND.concat(PL_HAND_X);
 const PL_WALL=['THIS HOUSE IS NOT FOR SALE','POST NO BILL','NO PARKING','THIS HOUSE IS NOT FOR SALE · BEWARE'];
 function plHandAtlas(){ const n=PL_HAND_ALL.length, c=mkC(512,96*n), g=c.getContext('2d');
@@ -216,11 +216,12 @@ function plPlot(d,R,a,b,zf,s,pd){ const W=b-a, cx=(a+b)/2, P={a,b,zf,s,pd,items:
 }
 
 // the two market sites (Isale Market, Oyingbo Market): rows of open sheds with aisles between them
+const EKO_MSHEDS=[];   // the market sheds, for errands (e6_play.js)
 function plMarkets(){ for(const L of LANDMARKS){ if(L.n!=='Isale Market'&&L.n!=='Oyingbo Market') continue;
     for(let x=L.x-L.w/2+5;x<L.x+L.w/2-5;x+=10) for(let z=L.z-L.d/2+4;z<L.z+L.d/2-4;z+=8.5){ const w=7, d=5.2;
       if(roadHit(x-w/2,z-d/2,x+w/2,z+d/2,1.2)||isWater(x,z)||isWater(x-w/2,z-d/2)||isWater(x+w/2,z+d/2)||nearBridge(x,z,8)||plOccHit(x-w/2,z-d/2,x+w/2,z+d/2)||PC(0.08)) continue;
       const it={k:'shed2',x,z,w,d,t:PR(-0.06,0.06),c:PP(PL_RUST.concat(['#8e979c','#9aa3a8'])),g:[PP(['#d94f30','#e06b2a','#c0392b']),PP(['#f2c14e','#7bc043','#e6e6e6']),PP(['#3aa0d8','#9b5de5','#5b8c3a'])]};
-      cellAdd(PL_OCC,x-w/2,z-d/2,x+w/2,z+d/2,[x-w/2,z-d/2,x+w/2,z+d/2]);
+      EKO_MSHEDS.push({x,z,w,d,m:L.n}); cellAdd(PL_OCC,x-w/2,z-d/2,x+w/2,z+d/2,[x-w/2,z-d/2,x+w/2,z+d/2]);
       for(const sx of [-1,1]) for(const sz of [-1,1]) blockerC(x+sx*(w/2-0.15),z+sz*(d/2-0.15),0.2,0.2,2.8);
       for(const sz of [-1,1]) blockerC(x,z+sz*d*0.22,w-1,1.1,1.1);
       lgAddF({t:'fn',x,z,fn:B=>plDrawItem(B,it,null)}); } } }

@@ -274,6 +274,7 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 - The plan for Eko City, a second, Lagos-inspired world, is in `docs/EKO_CITY_PHASE1.md`. Progress is logged in `docs/EKO_CITY_PROGRESS.md`.
 - **Shared systems (both worlds):** `src/sys/s1_vehicles.js` (vehicle physics and traffic), `s2_police.js` (police) and `s3_people.js` (pedestrians and witnesses), listed in `SYS` in `build.py` and included in both pages. Each switches itself off after repeated errors and hands over to the older code. See `docs/EKO_SYSTEMS_AUDIT.md`; rollback is `SYS = []`.
 - **Phase 5 (People)** is described in `docs/EKO_CITY_PROGRESS.md`. It added baked townspeople at stalls, sheds, markets and shopfronts; viewing centres (`ekoViewing`); the day's rhythm (`EKO_DAY`); hawkers at busy junctions; Web Audio sound zones (`src/eko/e5_life.js`); and skin tones (`CH_TONES`). New dialogue is drafted in `docs/EKO_PHASE5_DIALOGUE.md` and stays off (`EKO_LINES.approved`) until the user approves it.
+- **Phase 6 (Gameplay)** is in `src/eko/e6_play.js`, described in `docs/EKO_CITY_PROGRESS.md`. It adds food and shops (stalls, bukas, drinks, provisions, chemists, hawkers, viewing centres), mechanic yards, food deliveries, okada work from mainland motor parks, market errands at Isale and Oyingbo, the Ajeg community pitch (kickabout and shooting challenge), and discovery. Progress saves in `ekocity-save-v1` under `play`.
 - Rule: Port Lumen must keep working unchanged; Eko City is built as a separate page that shares the engine parts.
 
 ## 7. Ideas the user has asked about or might want next
@@ -299,3 +300,4 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 15. Eko City Phase 1: audit and plan (`docs/`), no game code changed (current version).
 16. Added the user's packs: the Chopper (Harley), Kenney industrial buildings, farm props, a new player house in both cities, and animated chickens, dogs, cats, deer and horses.
 17. Eko City Phase 5 (People): townspeople, viewing centres, hawkers, daily rhythm, sound zones, skin tones; dialogue drafted for review.
+18. Eko City Phase 6 (Gameplay): food and shops, mechanics, deliveries, okada work, market errands, football, discovery.

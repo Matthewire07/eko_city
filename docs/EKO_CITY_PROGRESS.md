@@ -381,3 +381,66 @@ Set `SYS = []` in `build.py` and rebuild, or remove entries from the end of `SYS
 - **Animals you can find:**
   - Your Eko compound now has a guard dog and three chickens.
   - On Low (phones), animals now also show while driving (up to 3), and up to 5 on foot (it was 3, and only on foot).
+
+## Phase 6: Gameplay (first pass)
+
+Everything is in `src/eko/e6_play.js`. It runs in Eko City only, and progress is saved in Eko's own save (`play` in `ekocity-save-v1`). Cash is shared with Port Lumen, as before.
+
+### What's in
+- **Food and shops.** They use the existing money, health and stamina:
+  - **Roadside stalls (716):** puff-puff, boli and groundnut, Agege bread, gala, plantain chips, pure water. About a third of the stalls sell **suya and kilishi after 18:00**.
+  - **Bukas (98 container shops with the buka sign):** sit down to eat amala, eba and egusi, jollof, or pounded yam and efo riro. 25 minutes pass, and you get full health and longer running. A buka also gives **delivery jobs**.
+  - **Drinks, provisions and patent medicine stores (284):** chosen by the sign each container already shows.
+  - **Hawkers:** buy pure water, gala or plantain chips on foot, or through the car window when a hawker comes to it.
+  - **Viewing centres:** "Watch the match, $2". 45 minutes pass, and you see the full-time score of the fixture on the board.
+- **Mechanics (219):** workshop yards fix your car for $60, vulcanisers for $40, while it is damaged. After a crash in Eko, a tip points you to them.
+- **Food deliveries:** a timed job from a buka to a street address on the mainland. The pay goes up with distance.
+- **Okada work:**
+  - From six mainland motor parks (Mushin, Oyingbo, Interchange, Masha, Ajeg, Agege): hire a bike for $5, then pick up waving passengers on the pavement.
+  - The passenger sits behind you on the bike. Take them to the named place to earn the fare, plus a tip if you are quick.
+  - Following the real ban, okadas don't work on the island, bridges or expressways.
+  - End the shift at the park or by the bike, and your own vehicle comes back. A hired okada is never saved as your vehicle.
+- **Market errands:** Mama Titi at Isale Market and Mama Ngozi at Oyingbo Market send you to buy three things from stalls in the market (fabric, lace, rice, palm oil, crayfish, peppers and so on). Bring them back to be paid what you spent plus $30.
+- **Football: Ajeg community pitch.** It is a laterite pitch with goals and benches, placed in Ajegunle by the layout code.
+  - Kick about at any time: run into the ball, and run harder for a stronger shot.
+  - Or play the **60-second shooting challenge** against a keeper, for $5 a goal, with your best score saved.
+  - The keeper takes a moment to react, so shots near the posts score and shots down the middle are saved.
+- **Discovery:** the first visit to each district and landmark (27 in all) gives $10 and a "Discovered (n/27)" note.
+
+### Words for you to check
+Menus and prompts are plain English. No character speech was added; the Phase 5 lines are still off (`EKO_LINES.approved=false`) until you review `docs/EKO_PHASE5_DIALOGUE.md`. Please check these names and labels:
+- **Errand givers:** Mama Titi (Isale), Mama Ngozi (Oyingbo).
+- **Food:**
+  - Amala, ewedu and gbegiri; Eba and egusi; Jollof rice and chicken; Pounded yam and efo riro.
+  - Suya (with yaji and onions); Kilishi; Puff-puff; Boli and groundnut; Agege bread; Bread and ewa agoyin.
+  - Zobo; Chapman; Malt drink; Pure water; Gala; Plantain chips.
+- **Prices:** $1 to $8 for food. Is that the right feel, compared with the game's other prices?
+
+### Files
+- `src/eko/e6_play.js` (new).
+- `src/eko/e2c_streets.js`: market sheds listed for errands (`EKO_MSHEDS`); a sign for the pitch.
+- `src/eko/e3_boot.js`: save and restore `play`; place the pitch.
+- `build.py`: adds e6 to the Eko build.
+
+### Status
+| Feature | Status |
+|---|---|
+| Both layout fingerprints unchanged | **Tested** |
+| Stall, drinks, buka and night suya menus; health, stamina and cash change | **Tested** (by script, through the real menu buttons) |
+| Food delivery from start to paid | **Tested** (by script; the walk was a teleport) |
+| Okada work: hire, passenger seated behind you, drop-off fare, end of shift restores your car, save guard | **Tested** (by script, with a screenshot; the riding was teleported) |
+| Market errand: buy three items, hand over, paid | **Tested** (by script) |
+| Kick by walking into the ball | **Tested** (walked into it with the forward key) |
+| Corner shot scores, middle shot saved, $5 a goal, best saved | **Tested** (by script) |
+| Car fix at a yard; viewing centre; discovery; save written | **Tested** (by script) |
+| Hawker buy on foot or through the window | Works in code (the prompt follows the Phase 5 hawker); **not tried on screen** |
+| A full okada shift or delivery ridden by hand | **Not tested**: the headless browser is too slow to drive across town |
+| Eko Low budget | **Tested:** worst 136 draw calls / 336k triangles (Ajeg, with the pitch), under 150 / 350k |
+| Smoke test (both cities), no errors; Port Lumen fingerprint unchanged | **Tested** |
+| On real phones | **Not tested** |
+
+Screenshots: `docs/phase6_shots/okada_passenger.png`, `docs/phase6_shots/pitch_challenge.png`.
+
+### Not done yet in Phase 6
+- Walking into workshops, and dialogue with vendors (waits for your review of lines).
+- Danfo conductor work, and errands in other markets.

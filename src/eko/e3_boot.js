@@ -16,8 +16,8 @@ setTimeout(()=>{ if($('loading')&&!/couldn/.test($('loadTxt').textContent)) show
 
 // ---- Eko City save: its own key; shared progress goes through the profile; Port Lumen's save is only read ----
 saveGame=function(show){ try{ const out=indoor&&outdoorReturn;   // saved inside the house: keep the spot outside the front door
-    const s={v:1,t:Date.now(),x:out?outdoorReturn.x:onFoot?av.x:pos.x,z:out?outdoorReturn.z:onFoot?av.z:pos.z,h:out?outdoorReturn.h:onFoot?av.h:heading,onFoot,car:{x:pos.x,z:pos.z,h:heading},tod};
-    if(!lsSet(EKO_SAVE_KEY,s)) throw new Error('storage unavailable'); writeProfile(); if(show) showToast('Game saved'); }
+    const s={v:1,t:Date.now(),x:out?outdoorReturn.x:onFoot?av.x:pos.x,z:out?outdoorReturn.z:onFoot?av.z:pos.z,h:out?outdoorReturn.h:onFoot?av.h:heading,onFoot,car:{x:pos.x,z:pos.z,h:heading},tod,play:EPLAY};
+    if(!lsSet(EKO_SAVE_KEY,s)) throw new Error('storage unavailable'); okwSaveGuard(writeProfile); if(show) showToast('Game saved'); }
   catch(e){ console.error('[eko] save failed',e); if(show) showToast('Saving isn’t available in this browser'); } };
 function ekoLoad(){ const s=lsGet(EKO_SAVE_KEY); if(!s||typeof s!=='object'||s.v!==1) return null;
   const ok=v=>typeof v==='number'&&isFinite(v); if(!ok(s.x)||!ok(s.z)) return null; return s; }
@@ -82,12 +82,12 @@ try{
   await step('Laying the roads…'); ekoPlanRoads(); ekoRoads();
   await step('Building the bridges…'); ekoBridges();
   await step('Raising the landmarks…'); ekoLandmarks();
-  await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns(); ekoHome(); ekoModels(); ekoAnimals(); ekoViewing();
+  await step('Planning the districts…'); ekoPlan(); lgFurniture(); lgBridgeSigns(); ekoHome(); ekoModels(); ekoAnimals(); ekoViewing(); ekoPitch();
   await step('Mapping the routes…'); ekoTransportStatic();
   await step('Merging geometry…'); SB.build(scene); initBloom();
   await step('Waking up Eko…'); buildParticles(); if(fountainPts) fountainPts.visible=false; if(smokePts) smokePts.visible=false; buildMinimap(); ekoTransportInit(); buildZones();
   // progress: Port Lumen's save is read for the shared parts, then the newest shared profile, then Eko City's own save
-  loadGame(); applyProfile(); const es=ekoLoad();
+  loadGame(); applyProfile(); const es=ekoLoad(); if(es&&es.play) ekoPlayRestore(es.play);
   av.p.set(state.outfit); updateCash();
   setVehicle(state.owned[state.car]?state.car:'coupe');
   const arriving=travelRecord(); const fresh=!es||(arriving&&arriving.to==='eko');

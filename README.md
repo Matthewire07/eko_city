@@ -46,7 +46,7 @@ Vibe: a fictional coastal city at sunset, with neon Art Deco hotels, palms, a sy
 ### Chopper, props, your house and animals (supplied by the user)
 - **Chopper:** "Harley-Davidson Seventy-Two HD FXT 2015" by Alex.Ka. (https://sketchfab.com/Alex.Ka.), CC-BY-4.0. A second player motorbike (`VEH.chopper`, $1500 at Lumen Motors). Simplified and recoloured in `tools/rides/` (`harley.json`).
 - **Kenney City Kit Industrial 2.0** (www.kenney.nl), CC0. Factories, tanks, a water tower and chimneys: the Kenney harbour block in Port Lumen (block 2,3) and the tank farm and factories in the Port of Eko. Recoloured warmer (`warm` in `tools/props/spec.json`).
-- **LowPoly Farm Pack 02** (user supplied, same seller and palette as the LowPoly Cars pack; no licence file came with it). Your house (`house_02`, recoloured cream, timber and red roof), oil drums, crates, push carts, wheelbarrows, benches, lanterns, fruit trees, a footbridge and rocks.
+- **LowPoly Farm Pack 02** (user supplied, same seller and palette as the LowPoly Cars pack; no licence file came with it). Your house (`house_04`, red timber walls and a teal roof, in the pack's own colours), oil drums, crates, push carts, wheelbarrows, benches, lanterns, fruit trees, a footbridge and rocks.
 - **Animals Free pack** (user supplied; no licence file came with it). Chickens, dogs, cats, deer and horses with idle, walk and run (and eat for the horse). See `src/p19_animals.js`. The penguin and tiger in the pack are not used: neither fits a park or a Lagos street.
 - A "Jason's House" model was also uploaded. It was not used: it is a fan recreation of a GTA 6 location (CC-BY-NC-4.0), and the game does not copy GTA's assets.
 

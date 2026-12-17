@@ -15,7 +15,8 @@ canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); const d=docu
 setTimeout(()=>{ if($('loading')&&!/couldn/.test($('loadTxt').textContent)) showLoadError('it’s taking a long time.'); },45000);
 
 // ---- Eko City save: its own key; shared progress goes through the profile; Port Lumen's save is only read ----
-saveGame=function(show){ try{ const s={v:1,t:Date.now(),x:onFoot?av.x:pos.x,z:onFoot?av.z:pos.z,h:onFoot?av.h:heading,onFoot,car:{x:pos.x,z:pos.z,h:heading},tod};
+saveGame=function(show){ try{ const out=indoor&&outdoorReturn;   // saved inside the house: keep the spot outside the front door
+    const s={v:1,t:Date.now(),x:out?outdoorReturn.x:onFoot?av.x:pos.x,z:out?outdoorReturn.z:onFoot?av.z:pos.z,h:out?outdoorReturn.h:onFoot?av.h:heading,onFoot,car:{x:pos.x,z:pos.z,h:heading},tod};
     if(!lsSet(EKO_SAVE_KEY,s)) throw new Error('storage unavailable'); writeProfile(); if(show) showToast('Game saved'); }
   catch(e){ console.error('[eko] save failed',e); if(show) showToast('Saving isn’t available in this browser'); } };
 function ekoLoad(){ const s=lsGet(EKO_SAVE_KEY); if(!s||typeof s!=='object'||s.v!==1) return null;

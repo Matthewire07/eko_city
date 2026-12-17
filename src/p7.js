@@ -352,6 +352,23 @@ function room(id,name,k,W,D,floorC,wallC,floorMat='lam',pitD=0){
   addInter({where:id,x:cx,z:cz+D/2-1.0,r:1.4,label:()=>'Leave',act:exitInterior});
   return I;
 }
+// Your House inside; Port Lumen (buildInteriors) and Eko City (ekoHome) both use it
+function buildHomeInterior(){
+  { const I=room('home','Your House',4,16,12,'#a8784e','#efe6d8'), {cx,cz,D,W}=I, bz=cz-D/2, fz=cz+D/2;
+    const bx=cx-5;
+    homeDress(cx,cz,W,D); I.ceil=4.55;   // the camera stays under the rafters and the ceiling
+    box('lam','#6b4a33',bx,0,bz+2.4,3,0.5,4.2); box('lam','#f4f4f4',bx,0.5,bz+2.4,2.8,0.3,4); box('lam','#2f6a75',bx,0.55,bz+3.3,2.9,0.3,2.3); box('lam','#ffffff',bx,0.8,bz+0.9,2,0.25,0.7); wb(bx,bz+2.4,3,4.2);
+    addInter({where:'home',x:bx+2.3,z:bz+2.6,r:1.8,label:()=>'Sleep',act:bedMenu});
+    box('lam','#2f5f6b',cx+4,0,cz+2,3.6,0.6,1.2); box('lam','#2f5f6b',cx+4,0,cz+2.75,3.6,1.3,0.35); wb(cx+4,cz+2.2,3.6,1.5);
+    box('lam','#2b2f35',cx+4,0,bz+0.5,3,0.7,0.6); box('lam','#111',cx+4,0.7,bz+0.45,2.8,1.6,0.1); homeTV(cx+4,1.5,bz+0.52); wb(cx+4,bz+0.5,3,0.6);
+    box('lam','#e9e9ee',cx+4.9,0.7,bz+0.6,0.7,0.14,0.45); put('glow','box','#38e8ff',cx+4.9,0.78,bz+0.84,0.5,0.03,0.02);
+    addInter({where:'home',x:cx+4,z:cz+0.6,r:1.5,label:()=>'Watch TV',act:watchTV});
+    addInter({where:'home',x:cx+4,z:bz+1.7,r:1.2,label:()=>'Play console',act:consoleMenu});
+    box('lam','#8b6a4a',cx+6.8,0,cz-1,1.4,0.9,2.4); box('lam','#2b2f35',cx+6.8,0.9,cz-1,0.9,0.05,0.6); put('glow','box','#cfe8ff',cx+6.55,1.15,cz-1,0.05,0.45,0.6); wb(cx+6.8,cz-1,1.4,2.4);
+    addInter({where:'home',x:cx+5.4,z:cz-1,r:1.6,label:()=>'Save game',act:()=>saveGame(true)});
+    box('lam','#ecf0f1',cx-7.2,0,cz+3.5,1.1,2.2,1.1); wb(cx-7.2,cz+3.5,1.1,1.1);
+    box('lam','#e9dcc3',cx+2,0.02,cz+0.5,5,0.02,3.4); box('lam','#8e2f2a',cx+2,0.03,cz+0.5,4.4,0.02,2.8); box('lam','#e9dcc3',cx+2,0.04,cz+0.5,3.8,0.02,2.2); plant(cx-7.2,cz-1); }
+}
 // Your House inside, matched to the farm-pack house outside (house_04): red panel walls in a white timber frame,
 // white-framed windows in two rows, a full-height hall with a staircase to the upstairs door, teal rafters like the roof.
 // No random numbers are drawn here, so the town keeps its layout.
@@ -432,20 +449,7 @@ function buildInteriors(){
       addInter({where:'arcade',x,z:z+1.9,r:1.4,label:()=>'Play Neon Reflex',act:arcadeMenu}); }
     for(let k=0;k<6;k++) box('lam',pick(['#3a2f6b','#4a1f5e','#1f3a5e']),cx-6+k*2.4,0.02,cz+1.5,1.8,0.01,1.8);
     npc({name:'Attendant',model:'w_scifi',where:'arcade',x:cx+6.5,z:cz+3.5,h:-HP,shirt:'#9b59b6',pants:'#212121',skin:'#f1c27d',hair:'#d8b26e'}); }
-  { const I=room('home','Your House',4,16,12,'#a8784e','#efe6d8'), {cx,cz,D,W}=I, bz=cz-D/2, fz=cz+D/2;
-    const bx=cx-5;
-    homeDress(cx,cz,W,D); I.ceil=4.55;   // the camera stays under the rafters and the ceiling
-    box('lam','#6b4a33',bx,0,bz+2.4,3,0.5,4.2); box('lam','#f4f4f4',bx,0.5,bz+2.4,2.8,0.3,4); box('lam','#2f6a75',bx,0.55,bz+3.3,2.9,0.3,2.3); box('lam','#ffffff',bx,0.8,bz+0.9,2,0.25,0.7); wb(bx,bz+2.4,3,4.2);
-    addInter({where:'home',x:bx+2.3,z:bz+2.6,r:1.8,label:()=>'Sleep',act:bedMenu});
-    box('lam','#2f5f6b',cx+4,0,cz+2,3.6,0.6,1.2); box('lam','#2f5f6b',cx+4,0,cz+2.75,3.6,1.3,0.35); wb(cx+4,cz+2.2,3.6,1.5);
-    box('lam','#2b2f35',cx+4,0,bz+0.5,3,0.7,0.6); box('lam','#111',cx+4,0.7,bz+0.45,2.8,1.6,0.1); homeTV(cx+4,1.5,bz+0.52); wb(cx+4,bz+0.5,3,0.6);
-    box('lam','#e9e9ee',cx+4.9,0.7,bz+0.6,0.7,0.14,0.45); put('glow','box','#38e8ff',cx+4.9,0.78,bz+0.84,0.5,0.03,0.02);
-    addInter({where:'home',x:cx+4,z:cz+0.6,r:1.5,label:()=>'Watch TV',act:watchTV});
-    addInter({where:'home',x:cx+4,z:bz+1.7,r:1.2,label:()=>'Play console',act:consoleMenu});
-    box('lam','#8b6a4a',cx+6.8,0,cz-1,1.4,0.9,2.4); box('lam','#2b2f35',cx+6.8,0.9,cz-1,0.9,0.05,0.6); put('glow','box','#cfe8ff',cx+6.55,1.15,cz-1,0.05,0.45,0.6); wb(cx+6.8,cz-1,1.4,2.4);
-    addInter({where:'home',x:cx+5.4,z:cz-1,r:1.6,label:()=>'Save game',act:()=>saveGame(true)});
-    box('lam','#ecf0f1',cx-7.2,0,cz+3.5,1.1,2.2,1.1); wb(cx-7.2,cz+3.5,1.1,1.1);
-    box('lam','#e9dcc3',cx+2,0.02,cz+0.5,5,0.02,3.4); box('lam','#8e2f2a',cx+2,0.03,cz+0.5,4.4,0.02,2.8); box('lam','#e9dcc3',cx+2,0.04,cz+0.5,3.8,0.02,2.2); plant(cx-7.2,cz-1); }
+  buildHomeInterior();
 }
 function buildNPCs(){
   const dot=npc({name:'Dot',model:'w_casual',x:BLK/2-1.6,y:SW,z:5,h:HP,shirt:'#f1c40f',pants:'#2c3e50',skin:'#8d5524',hair:'#111',hat:'beanie',hatColor:'#e74c3c',job:true});

@@ -360,7 +360,9 @@ function ekoHome(){ if(typeof hasMdl!=='function'||!hasMdl('house')) return; con
     const {x,z}=best; mdlPut(SB,'house',x,0,z,0); occ(x,z,w-0.6,d-0.6,h);
     put('lam','box','#b9b2a4',x,0.02,z+d/2+1.6,3.2,0.06,3.2,0,0,0,SB);   // paving in front of the door
     Object.assign(EKO_HOME,{x,z:z+d/2+1.8,ok:true});
-    addInter({x:EKO_HOME.x,z:EKO_HOME.z,r:2.2,label:()=>'Your House',cond:()=>onFoot,act:bedMenu});
+    // the same inside as Port Lumen's house: the front door faces +z, toward the compound gate
+    SHOP_DOORS.home={x:EKO_HOME.x,z:EKO_HOME.z,fx:0,fz:1,ry:0,bx:x,bz:z}; buildHomeInterior();
+    addInter({x:EKO_HOME.x,z:EKO_HOME.z,r:2.2,label:()=>'Go inside',cond:()=>onFoot,act:()=>enterInterior('home')});
     return; }
   console.warn('[eko] no free spot for the player\'s house');
 }

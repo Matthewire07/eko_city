@@ -48,6 +48,7 @@ Vibe: a fictional coastal city at sunset, with neon Art Deco hotels, palms, a sy
 - **Kenney City Kit Industrial 2.0** (www.kenney.nl), CC0. Factories, tanks, a water tower and chimneys: the Kenney harbour block in Port Lumen (block 2,3) and the tank farm and factories in the Port of Eko. Recoloured warmer (`warm` in `tools/props/spec.json`).
 - **LowPoly Farm Pack 02** (user supplied, same seller and palette as the LowPoly Cars pack; no licence file came with it). Your house (`house_04`, red timber walls and a teal roof, in the pack's own colours), oil drums, crates, push carts, wheelbarrows, benches, lanterns, fruit trees, a footbridge and rocks.
 - **Animals Free pack** (user supplied; no licence file came with it). Chickens, dogs, cats, deer and horses with idle, walk and run (and eat for the horse). See `src/p19_animals.js`. The penguin and tiger in the pack are not used: neither fits a park or a Lagos street.
+- **Your House inside** (`buildHomeInterior` in p7) matches house_04: red panel walls in a white timber frame, two rows of white-framed windows, stairs to an upstairs door (for looks), teal rafters and ceiling. Both cities use the same room; in Eko you enter from the front door of your Royal Ikoyi house, and saving inside records the spot outside the door.
 - A "Jason's House" model was also uploaded. It was not used: it is a fan recreation of a GTA 6 location (CC-BY-NC-4.0), and the game does not copy GTA's assets.
 
 ### Characters (from the user's uploaded Quaternius "Ultimate Modular Men/Women" packs, CC0)

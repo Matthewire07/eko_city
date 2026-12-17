@@ -357,6 +357,8 @@ function buildHomeInterior(){
   { const I=room('home','Your House',4,16,12,'#a8784e','#efe6d8'), {cx,cz,D,W}=I, bz=cz-D/2, fz=cz+D/2;
     const bx=cx-5;
     homeDress(cx,cz,W,D); I.ceil=4.55;   // the camera stays under the rafters and the ceiling
+    addInter({where:'home',x:cx+2.8,z:fz-2.4,r:1.1,label:()=>'Go upstairs',act:()=>homeFloor('bedroom')});
+    buildBedroom();
     box('lam','#6b4a33',bx,0,bz+2.4,3,0.5,4.2); box('lam','#f4f4f4',bx,0.5,bz+2.4,2.8,0.3,4); box('lam','#2f6a75',bx,0.55,bz+3.3,2.9,0.3,2.3); box('lam','#ffffff',bx,0.8,bz+0.9,2,0.25,0.7); wb(bx,bz+2.4,3,4.2);
     addInter({where:'home',x:bx+2.3,z:bz+2.6,r:1.8,label:()=>'Sleep',act:bedMenu});
     box('lam','#2f5f6b',cx+4,0,cz+2,3.6,0.6,1.2); box('lam','#2f5f6b',cx+4,0,cz+2.75,3.6,1.3,0.35); wb(cx+4,cz+2.2,3.6,1.5);
@@ -369,25 +371,71 @@ function buildHomeInterior(){
     box('lam','#ecf0f1',cx-7.2,0,cz+3.5,1.1,2.2,1.1); wb(cx-7.2,cz+3.5,1.1,1.1);
     box('lam','#e9dcc3',cx+2,0.02,cz+0.5,5,0.02,3.4); box('lam','#8e2f2a',cx+2,0.03,cz+0.5,4.4,0.02,2.8); box('lam','#e9dcc3',cx+2,0.04,cz+0.5,3.8,0.02,2.2); plant(cx-7.2,cz-1); }
 }
+// Upstairs: the bedroom the staircase leads to. Its own room (slot 9) in the same red-and-white timber style,
+// reached with "Go upstairs" at the foot of the stairs; its door takes you back down. No random numbers are drawn.
+function homeFloor(id){ const I=INTERIORS[id], H=INTERIORS.home; if(!I) return; closeDialog(); fade(()=>{ indoor=I;
+  const p=id==='bedroom'?I.spawn:{x:H.cx+2.8,z:H.cz+H.D/2-2.6,h:Math.PI}; av.x=p.x; av.z=p.z; av.h=p.h; av.y=0; av.spd=0; av.vy=0; av.ground=true; setFocus(); snapAvatarCam(); $('place').textContent=I.name; }); }
+function buildBedroom(){ const W=14, D=9, WH=4.6, cx=IBASE.x+9*90, cz=IBASE.z, bz=cz-D/2, fz=cz+D/2, x0=cx-W/2+0.2, x1=cx+W/2-0.2, z0=bz+0.2, z1=fz-0.2, dx=cx+4.5;
+  const WHT=HD_WH, WOOD='#6b4630', DARK='#5b3423', TEAL='#2f6a75';
+  box('lam','#a8784e',cx,-0.1,cz,W,0.12,D);
+  box('lam','#efe6d8',cx,0,bz,W,WH,0.4); box('lam','#efe6d8',cx,0,fz,W,WH,0.4); box('lam','#efe6d8',cx-W/2,0,cz,0.4,WH,D); box('lam','#efe6d8',cx+W/2,0,cz,0.4,WH,D);
+  hdWall(x0,z0,x1,z0,0,1,WH); hdWall(x0,z1,x1,z1,0,-1,WH); hdWall(x0,z0,x0,z1,1,0,WH); hdWall(x1,z0,x1,z1,-1,0,WH);
+  // the door back down to the hall
+  put('lam','box',DARK,dx,1.05,z1-0.06,1.0,2.1,0.06); for(const s of [-1,1]) put('lam','box',WHT,dx+s*0.56,1.1,z1-0.08,0.1,2.2,0.08); put('lam','box',WHT,dx,2.23,z1-0.08,1.22,0.12,0.08);
+  put('lam','box','#c9a43a',dx-0.32,1.0,z1-0.12,0.12,0.05,0.05);
+  addInter({where:'bedroom',x:dx,z:fz-1.0,r:1.3,label:()=>'Go downstairs',act:()=>homeFloor('home')});
+  // windows: either side of the bed, one on each side wall
+  for(const x of [cx-3.7,cx+3.7]) hdWin(x,1.95,z0+0.03,0,1.1,1.3);
+  hdWin(x0+0.03,1.95,cz+1.2,HP,1.2,1.3); hdWin(x1-0.03,1.95,cz+1.8,-HP,1.2,1.3);
+  // the double bed: wooden frame and headboard, white sheets and pillows, teal duvet
+  box('lam',WOOD,cx,0,bz+1.45,2.4,0.45,2.5); box('lam',WOOD,cx,0,bz+0.3,2.5,1.35,0.12); box('lam','#f4f1ea',cx,0.45,bz+1.45,2.25,0.24,2.35);
+  box('lam',TEAL,cx,0.62,bz+1.95,2.32,0.14,1.5); box('lam','#e8dcc4',cx,0.74,bz+1.35,2.32,0.04,0.25);
+  for(const s of [-1,1]) box('lam','#ffffff',cx+s*0.55,0.69,bz+0.65,0.85,0.18,0.5);
+  wb(cx,bz+1.45,2.5,2.6);
+  addInter({where:'bedroom',x:cx,z:bz+3.3,r:1.6,label:()=>'Sleep',act:bedMenu});
+  for(const s of [-1,1]){ const x=cx+s*1.7; box('lam',WOOD,x,0,bz+0.55,0.6,0.55,0.5); put('lam','cyl','#d8c9a8',x,0.7,bz+0.55,0.12,0.3,0.12); put('glow','cyl','#fff1cf',x,0.98,bz+0.55,0.34,0.26,0.34); wb(x,bz+0.55,0.6,0.5); }
+  put('lam','box',DARK,cx,2.55,z0+0.06,1.3,0.8,0.04); put('glow','box','#e0b98a',cx,2.55,z0+0.09,1.1,0.62,0.01);   // a picture over the bed
+  box('lam','#e9dcc3',cx,0.02,bz+3.4,3.6,0.02,1.8); box('lam','#8e2f2a',cx,0.03,bz+3.4,3.0,0.02,1.2);   // rug at the foot of the bed
+  // wardrobe on the left wall
+  box('lam','#7a5136',x0+0.42,0,cz+0.2,0.8,2.35,2.2); put('lam','box',WHT,x0+0.84,1.2,cz+0.2,0.03,2.2,0.05);
+  for(const s of [-1,1]) put('lam','box','#c9a43a',x0+0.86,1.2,cz+0.2+s*0.15,0.04,0.2,0.04); wb(x0+0.42,cz+0.2,0.85,2.2);
+  // dresser and mirror on the right wall
+  box('lam','#7a5136',x1-0.38,0,cz-1.6,0.7,0.9,1.7); put('lam','box',WHT,x1-0.05,1.75,cz-1.6,0.04,1.2,0.95); put('glow','box','#cfe4f2',x1-0.08,1.75,cz-1.6,0.02,1.05,0.8);
+  box('lam','#2f5f6b',x1-0.4,0.9,cz-1.9,0.2,0.16,0.2); box('lam','#c9a43a',x1-0.4,0.9,cz-1.25,0.14,0.22,0.14); wb(x1-0.38,cz-1.6,0.75,1.7);
+  // a desk and chair in the front-left corner, where you can also save
+  box('lam',WOOD,cx-4.6,0,z1-0.45,1.8,0.78,0.7); box('lam','#2b2f35',cx-4.6,0.78,z1-0.5,0.55,0.03,0.38); put('glow','box','#cfe8ff',cx-4.6,0.98,z1-0.68,0.5,0.32,0.02);
+  box('lam','#2f5f6b',cx-4.6,0,z1-1.25,0.55,0.48,0.55); box('lam','#2f5f6b',cx-4.6,0.48,z1-1.0,0.55,0.55,0.08); wb(cx-4.6,z1-0.6,1.8,1.3);
+  addInter({where:'bedroom',x:cx-4.6,z:z1-2.0,r:1.3,label:()=>'Save game',act:()=>saveGame(true)});
+  plant(x1-0.6,z0+0.6);
+  // rafters and teal ceiling boards, as downstairs
+  for(let x=cx-W/2+1.2;x<cx+W/2;x+=2.3) put('lam','box',WHT,x,4.45,cz,0.18,0.22,D-0.4);
+  put('lam','box','#24485a',cx,4.62,cz,W+0.4,0.06,D+0.4);
+  put('lam','cyl','#2b2f35',cx,4.1,cz+0.5,0.05,0.7,0.05); put('glow','ico1','#fff1cf',cx,3.7,cz+0.5,0.45,0.36,0.45);
+  INTERIORS.bedroom={id:'bedroom',name:'Your Bedroom',cx,cz,W,D,ceil:4.15,spawn:{x:dx,z:fz-1.8,h:Math.PI}};
+}
+// House walls inside: a red panel in a white timber frame (posts every ~2.6 m, sill rail, storey beam, top plate), H high
+const HD_RED='#93352e', HD_WH='#ece6da';
+function hdWall(ax,az,bx2,bz2,nx,nz,H){ const L=Math.hypot(bx2-ax,bz2-az), ux=(bx2-ax)/L, uz=(bz2-az)/L, mx=(ax+bx2)/2+nx*0.03, mz=(az+bz2)/2+nz*0.03, ry=Math.atan2(ux,uz)+HP;
+  put('lam','box',HD_RED,mx,H/2,mz,L,H,0.04,ry);
+  for(const [y,h] of [[1.0,0.12],[Math.min(2.7,H-0.6),0.26],[H-0.15,0.2]]) put('lam','box',HD_WH,mx+nx*0.04,y,mz+nz*0.04,L,h,0.06,ry);
+  put('lam','box','#5b2a24',mx+nx*0.04,0.08,mz+nz*0.04,L,0.16,0.05,ry);   // skirting
+  const n=Math.max(1,Math.round(L/2.6)); for(let i=0;i<=n;i++){ const t=i/n*L; put('lam','box',HD_WH,ax+ux*t+nx*0.07,H/2,az+uz*t+nz*0.07,0.2,H,0.06,ry); } }
+// a white-framed window with sky glass, a cross of glazing bars and a sill, on a wall facing ry
+function hdWin(x,y,z,ry,w,h){ const WH=HD_WH, [ox,oz]=rot(ry,0,0.05); put('lam','box',WH,x,y,z,w+0.24,h+0.24,0.06,ry); put('glow','box','#cfe4f2',x+ox,y,z+oz,w,h,0.02,ry);
+  const [bx2,bz2]=rot(ry,0,0.07); put('lam','box',WH,x+bx2,y,z+bz2,0.07,h,0.03,ry); put('lam','box',WH,x+bx2,y,z+bz2,w,0.07,0.03,ry);
+  const [sx,sz]=rot(ry,0,0.12); put('lam','box',WH,x+sx,y-h/2-0.1,z+sz,w+0.4,0.08,0.22,ry); }
 // Your House inside, matched to the farm-pack house outside (house_04): red panel walls in a white timber frame,
 // white-framed windows in two rows, a full-height hall with a staircase to the upstairs door, teal rafters like the roof.
 // No random numbers are drawn here, so the town keeps its layout.
 function homeDress(cx,cz,W,D){
   const bz=cz-D/2, fz=cz+D/2, x0=cx-W/2+0.2, x1=cx+W/2-0.2, z0=bz+0.2, z1=fz-0.2, RED='#93352e', WH='#ece6da', TEAL='#2c5866', T2='#24485a';
-  // a wall run: red panel, white posts every ~2.6 m, white sill rail at 1.0, white storey beam at 2.7, white top plate
-  const run=(ax,az,bx2,bz2,nx,nz,skip)=>{ const L=Math.hypot(bx2-ax,bz2-az), ux=(bx2-ax)/L, uz=(bz2-az)/L, mx=(ax+bx2)/2+nx*0.03, mz=(az+bz2)/2+nz*0.03, ry=Math.atan2(ux,uz)+HP;
-    put('lam','box',RED,mx,2.5,mz,L,5,0.04,ry);
-    for(const [y,h] of [[1.0,0.12],[2.7,0.26],[4.85,0.2]]) put('lam','box',WH,mx+nx*0.04,y,mz+nz*0.04,L,h,0.06,ry);
-    put('lam','box','#5b2a24',mx+nx*0.04,0.08,mz+nz*0.04,L,0.16,0.05,ry);   // skirting
-    const n=Math.max(1,Math.round(L/2.6)); for(let i=0;i<=n;i++){ const t=i/n*L, px=ax+ux*t+nx*0.07, pz=az+uz*t+nz*0.07; if(skip&&skip(t)) continue; put('lam','box',WH,px,2.5,pz,0.2,5,0.06,ry); } };
+  const run=(ax,az,bx2,bz2,nx,nz)=>hdWall(ax,az,bx2,bz2,nx,nz,5);
   run(x0,z0,x1,z0,0,1); run(x0,z0,x0,z1,1,0); run(x1,z0,x1,z1,-1,0); run(x0,z1,cx-1.3,z1,0,-1); run(cx+1.3,z1,x1,z1,0,-1);   // the front wall runs either side of the doorway
   put('lam','box',RED,cx,4.1,z1-0.03,2.6,1.8,0.04); put('lam','box',WH,cx,4.85,z1-0.07,2.6,0.2,0.06);
   // the front door from inside: white frame and panelled door leaf over the exit glow
   for(const s of [-1,1]) put('lam','box',WH,cx+s*1.38,1.6,z1-0.05,0.16,3.2,0.1); put('lam','box',WH,cx,3.25,z1-0.05,2.9,0.18,0.1);
   // windows: white frame, sky glass, a cross of glazing bars, a sill
-  const win=(x,y,z,ry,w,h)=>{ const [ox,oz]=rot(ry,0,0.05); put('lam','box',WH,x,y,z,w+0.24,h+0.24,0.06,ry); put('glow','box','#cfe4f2',x+ox,y,z+oz,w,h,0.02,ry);
-    const [bx2,bz2]=rot(ry,0,0.07); put('lam','box',WH,x+bx2,y,z+bz2,0.07,h,0.03,ry); put('lam','box',WH,x+bx2,y,z+bz2,w,0.07,0.03,ry);
-    const [sx,sz]=rot(ry,0,0.12); put('lam','box',WH,x+sx,y-h/2-0.1,z+sz,w+0.4,0.08,0.22,ry); };
+  const win=hdWin;
   for(const x of [cx-1.2,cx-5.8]) win(x,3.75,z0+0.03,0,1.2,1.3);           // back wall, upper row (the bed and TV sit below)
   win(cx-1.2,1.75,z0+0.03,0,1.2,1.3);
   for(const z of [cz+1.2,cz-3.6]){ win(x0+0.03,1.75,z,HP,1.2,1.3); win(x0+0.03,3.75,z,HP,1.2,1.3); }

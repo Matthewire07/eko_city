@@ -471,3 +471,40 @@ Screenshots: `docs/phase6_shots/okada_passenger.png`, `docs/phase6_shots/pitch_c
   - Port Lumen: Maple Heights to the pier.
   - No errors; both fingerprints unchanged.
   - Screenshots in `docs/gps_shots/`.
+
+## Phase 7: Optimisation and testing
+
+### What was tested
+- **Long drives:** a scripted drive over the whole of Eko City (532 road points, 87 of the 110 chunks driven through; the others are water and map edges, loaded from nearby), twice in a row, on Low and in Lite mode. Port Lumen: 5 laps of the street grid.
+- **Memory over time:** JS heap, GPU geometries and GPU textures measured at the same spot after each lap, after garbage collection.
+- **Travel:** three round trips between the cities. Port Lumen's save is untouched while you are in Eko, and memory is the same after each return.
+- **Save and start-up recovery** (`tools/tests/recov.js`, 12 of 12 pass):
+  - resume where you saved;
+  - start with a corrupted Eko save, a nonsense Eko save, a save in the lagoon (you land somewhere dry), a corrupted shared profile, or a corrupted Port Lumen save;
+  - an unfinished last start offers Try again, Return to Port Lumen and Lite mode, and the first two were checked to work;
+  - saving during okada work keeps your own car as your vehicle;
+  - when storage is full, you get a message and nothing crashes.
+
+### What was fixed
+| Problem found | Fix |
+|---|---|
+| **GPU textures grew on long drives** (about 220 a lap in Eko). Each animated person and animal has a small bone texture; when one left for good (a pedestrian respawning as someone else, a passenger dropped off, a hawker going home), the texture was never freed. | `skinSweep` (`p10.js`): an animated mesh is tracked while it is drawn; once it has left the scene its texture is freed. three.js remakes it if the person comes back. Eko lap 1 → lap 2 textures: 313 → 536 before, **72 → 72 after**. |
+| **Port Lumen geometry crept up** about 3 a lap: parked and abandoned cars removed far away kept their geometry. | Their geometry is freed when they are removed (`p12.js`, `sys/s3_people.js`). Laps 2–5: **760, 760, 760, 761**. |
+| **Bloom's screen-sized buffers** were made on Low and Medium too, where bloom is never drawn (roughly 20–30 MB of GPU memory at desktop size). | They are made only when the game is on High, and freed when you switch down (`p8.js`). High looks the same. |
+
+### Results (Eko City, Lite mode, the phone setting; budget from the Phase 1 plan)
+| Item | Budget | Measured (worst over 2 laps of the city) |
+|---|---|---|
+| Draw calls | ≤ 150 | **148** |
+| Triangles | ≤ 350k | **309k** (Low, fixed spots: worst 343k at Ajeg) |
+| AI vehicles simulated / drawn | ≤ 40 / ≤ 25 | **22 moving** (30 in all, counting parked danfos and BRT buses) |
+| Animated pedestrians drawn | ≤ 30 | **3** while driving, 16 on foot at the start |
+| Chunk build per frame | ≤ 6 ms | **5.8 ms** worst (typically 3 ms) |
+| Load to playable | about 2 s | **1.8 s** (Lite), 2.3 s (Low) in the headless test |
+| Memory after lap 1 → lap 2 | steady | heap 84 → 74 MB, geometries 147 → 148, textures 72 → 72 |
+
+Port Lumen (Low, 5 laps): heap 108–113 MB, geometries 760–761, textures 114, all steady.
+
+### Not tested
+- **Real phones.** All numbers come from headless Chromium with software WebGL. Frame rates there say nothing about a phone, so none are claimed. Memory and draw-call counts carry over; timings only roughly.
+- Hours-long play. The longest run was about 10 minutes of continuous driving (two full laps of Eko City).

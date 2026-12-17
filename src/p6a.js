@@ -304,7 +304,7 @@ function frame(now){
   if(homeTVC&&indoor&&indoor.id==='home'&&frameN%4===0){ tvDraw(homeTVC.getContext('2d'),320,180,simTime,tvCh); homeTVTex.needsUpdate=true; }
   if(saveT>0){ saveT-=dt; if(saveT<=0) saveGame(); }
   updatePeds(dt); updateAnimals(dt); updateCoins(dt); updateRace(dt);
-  updateWorld(dt); updateParticles(dt); updateEnv(dt); updateCamera(dt); sfx.update(); updateHUD(dt); drawMinimap();
+  updateWorld(dt); updateParticles(dt); updateEnv(dt); updateCamera(dt); sfx.update(); updateHUD(dt); drawMinimap(); skinSweep(dt);
   renderFrame();
   requestAnimationFrame(frame);
 }

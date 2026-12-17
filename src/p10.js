@@ -40,6 +40,17 @@ function chToneGeo(M,tone){ M.tg=M.tg||{}; if(M.tg[tone]) return M.tg[tone]; con
 function chPickTone(o){ if(!CH_TONES) return null; if(o&&o.tone!==undefined) return o.tone;
   if(typeof state!=='undefined'&&o===state.outfit) return null; if(typeof CHARS!=='undefined'&&CHARS.some(c=>c&&c.outfit===o)) return null;
   return SKIN_TONES[Math.floor(Math.random()*SKIN_TONES.length)]; }
+// Animated people and animals each get a small bone texture on the GPU. When one leaves the scene for good (a pedestrian
+// respawning as someone else, a passenger dropped off, a hawker going home) that texture used to stay behind, so memory
+// crept up on long drives. skinSweep() frees it for anything no longer in a scene; three.js remakes it if it comes back.
+function skinList(){ return skinList.l||(skinList.l=new Set()); }   // a function, not a const: the player is made before this file runs
+// each animated mesh joins the list whenever it is drawn, and leaves it once it has left the scene and its texture is freed
+// (kept by a strong reference until then, so nothing is garbage-collected with its GPU texture still allocated)
+function skinTrack(mesh){ const prev=mesh.onBeforeRender; mesh.onBeforeRender=function(){ if(!mesh._skT){ mesh._skT=true; skinList().add(mesh); } return prev.apply(this,arguments); }; }
+function skinSweep(dt){ if((skinSweep.t=(skinSweep.t||0)-dt)>0) return; skinSweep.t=2;
+  for(const m of skinList()){ let o=m; while(o.parent) o=o.parent; if(o.isScene) continue;
+    if(m.skeleton&&m.skeleton.boneTexture){ m.skeleton.boneTexture.dispose(); m.skeleton.boneTexture=null; }
+    m._skT=false; skinList().delete(m); } }
 function chInstance(key,tone){
   const M=chModel(key)||chModel('m_casual_hoodie');
   _CH_MAT=_CH_MAT||new THREE.MeshLambertMaterial({vertexColors:true,skinning:true});
@@ -48,7 +59,7 @@ function chInstance(key,tone){
   J.bones.forEach((b,i)=>{ (b.p>=0?bones[b.p]:root).add(bones[i]); });
   const mesh=new THREE.SkinnedMesh(tone?chToneGeo(M,tone):M.g,_CH_MAT); root.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones,J.bones.map(b=>new THREE.Matrix4().fromArray(b.inv))),new THREE.Matrix4());
-  mesh.frustumCulled=false; mesh.castShadow=true;
+  mesh.frustumCulled=false; mesh.castShadow=true; skinTrack(mesh);
   root.scale.setScalar((key[0]==='w'?1.7:1.78)/188);
   const mixer=new THREE.AnimationMixer(root), actions={};
   for(const c of M.clips){ actions[c.name]=mixer.clipAction(c); }

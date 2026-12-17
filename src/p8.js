@@ -176,7 +176,10 @@ function updateClub(dt){
 // ---------- bloom ----------
 let composer=null, bloom=null;
 function initBloom(){ if(LITE) return; if(!T.EffectComposer){ const U='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/'; const list=['shaders/CopyShader.js','shaders/LuminosityHighPassShader.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/ShaderPass.js','postprocessing/UnrealBloomPass.js']; let i=0; const nx=()=>{ if(i>=list.length){ initBloom(); return; } const s=document.createElement('script'); s.src=U+list[i++]; s.onload=nx; s.onerror=()=>{}; document.head.appendChild(s); }; nx(); return; }
-  if(!T.EffectComposer||!T.RenderPass||!T.UnrealBloomPass) return; try{ composer=new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene,camera)); bloom=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),0.6,0.55,0.8); composer.addPass(bloom); sizeBloom(); }catch(e){ console.warn(e); composer=null; } }
+  if(!T.EffectComposer||!T.RenderPass||!T.UnrealBloomPass) return; if(quality!=='high') return;   // made when High is on (renderFrame), so Low and Medium don't hold its screen-sized buffers
+  try{ composer=new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene,camera)); bloom=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),0.6,0.55,0.8); composer.addPass(bloom); sizeBloom(); }catch(e){ console.warn(e); composer=null; initBloom.failed=true; } }
 function sizeBloom(){ if(composer){ composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth,innerHeight); } }
 addEventListener('resize',sizeBloom);
-function renderFrame(){ if(composer&&quality==='high'){ bloom.strength=indoor?0.25:lerp(0.22,0.95,envLit); bloom.threshold=indoor?0.88:lerp(0.9,0.5,envLit); bloom.radius=0.55; composer.render(); } else renderer.render(scene,camera); }
+function dropBloom(){ if(!composer) return; try{ composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); if(bloom&&bloom.dispose) bloom.dispose(); }catch(e){} composer=null; bloom=null; }
+function renderFrame(){ if(!LITE){ if(quality==='high'&&!composer&&T.UnrealBloomPass&&!initBloom.failed) initBloom(); else if(quality!=='high'&&composer) dropBloom(); }
+  if(composer&&quality==='high'){ bloom.strength=indoor?0.25:lerp(0.22,0.95,envLit); bloom.threshold=indoor?0.88:lerp(0.9,0.5,envLit); bloom.radius=0.55; composer.render(); } else renderer.render(scene,camera); }

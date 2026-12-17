@@ -211,7 +211,7 @@ function autoMove(dt){ const E=ENT; if(!E){ av.auto=false; return; } E.t+=dt;
 function finishEnter(){ const E=ENT; ENT=null; av.auto=false;
   if(E.kind!=='own'){ const old=new THREE.Mesh(vparts(effDef(player.type),player.color||PCOL[player.type],true,true),M.phong); old.position.set(pos.x,0,pos.z); old.rotation.y=heading; old.castShadow=true; old.userData={type:player.type,color:player.color}; scene.add(old); ABANDONED.push(old);
     let type,color,x,z,h; if(E.kind==='ai'){ const ai=E.J.ai; type=ai.type; color=ai.color; x=ai.vis.x; z=ai.vis.z; h=ai.vh; scene.remove(ai.mesh); AIS.splice(AIS.indexOf(ai),1); setTimeout(spawnOneAI,8000); }
-    else { const m=E.J.m; type=m.userData.type; color=m.userData.color; x=m.position.x; z=m.position.z; h=m.rotation.y; scene.remove(m); ABANDONED.splice(ABANDONED.indexOf(m),1); }
+    else { const m=E.J.m; type=m.userData.type; color=m.userData.color; x=m.position.x; z=m.position.z; h=m.rotation.y; scene.remove(m); m.geometry.dispose(); ABANDONED.splice(ABANDONED.indexOf(m),1); }
     setVehicle(type,color); placeCar(x,z,h); }
   doorTarget=1; setTimeout(()=>{ doorTarget=0; },250); enterCar(); }
 function exitCarNow(){ onFoot=true; av.p.g.visible=true; setControlLabels(); }
@@ -262,7 +262,7 @@ function updateGTA(dt){
   // door anim
   if(player.door){ doorT=lerp(doorT,doorTarget,Math.min(1,dt*9)); player.door.rotation.y=-doorT*1.15; }
   updateOfficers(dt); updateVictims(dt); updatePickups(dt); updateProps(dt); updateRob(dt);
-  for(let i=ABANDONED.length-1;i>=0;i--){ const m=ABANDONED[i]; if(Math.hypot(m.position.x-FX,m.position.z-FZ)>320){ scene.remove(m); ABANDONED.splice(i,1); } }
+  for(let i=ABANDONED.length-1;i>=0;i--){ const m=ABANDONED[i]; if(Math.hypot(m.position.x-FX,m.position.z-FZ)>320){ scene.remove(m); m.geometry.dispose(); ABANDONED.splice(i,1); } }   // each left car has its own geometry: free it
 }
 // mouse click to attack (desktop)
 let clickD=null; canvas.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button===0) clickD={x:e.clientX,y:e.clientY,t:performance.now()}; });

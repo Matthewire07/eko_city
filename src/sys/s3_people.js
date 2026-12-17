@@ -296,7 +296,7 @@ function pplParkSpot(){ for(let k=0;k<25;k++){ let x,z,h;
     if([-2.4,0,2.4].some(a=>insideBlocker(x+fx*a,z+fz*a,0.5)||IS_EKO&&isWater(x+fx*a,z+fz*a))) continue;
     if(VB.some(o=>Math.abs(o.x-x)<7&&Math.abs(o.z-z)<7)) continue; return {x,z,h}; } return null; }
 function pplParkedCars(dt){ if(((PPL.ptk=(PPL.ptk||0)+1)%45)!==0||indoor) return;
-  for(let i=PPL.parked.length-1;i>=0;i--){ const m=PPL.parked[i]; if(ABANDONED.indexOf(m)<0){ PPL.parked.splice(i,1); continue; } if(Math.hypot(m.position.x-FX,m.position.z-FZ)>230&&!polInView(m.position.x,m.position.z)){ scene.remove(m); ABANDONED.splice(ABANDONED.indexOf(m),1); PPL.parked.splice(i,1); } }
+  for(let i=PPL.parked.length-1;i>=0;i--){ const m=PPL.parked[i]; if(ABANDONED.indexOf(m)<0){ PPL.parked.splice(i,1); continue; } if(Math.hypot(m.position.x-FX,m.position.z-FZ)>230&&!polInView(m.position.x,m.position.z)){ scene.remove(m); m.geometry.dispose(); ABANDONED.splice(ABANDONED.indexOf(m),1); PPL.parked.splice(i,1); } }
   const want=IS_EKO?(quality==='low'?0:quality==='medium'?3:4):(quality==='low'?3:5); if(PPL.parked.length>=want) return;
   const sp=pplParkSpot(); if(!sp) return; const type=pick(IS_EKO?['coupe','van','pickup','coupe']:['coupe','coupe','van','pickup','taxi']), color=type==='taxi'?'#f7c600':pick(CARCOL);
   const m=new THREE.Mesh(vparts(effDef?effDef(type):VEH[type],color,true,true),M.phong); m.position.set(sp.x,IS_EKO?groundH(sp.x,sp.z):0,sp.z); m.rotation.y=sp.h; m.castShadow=quality!=='low'; m.userData={type,color,civ:true}; scene.add(m); ABANDONED.push(m); PPL.parked.push(m); }

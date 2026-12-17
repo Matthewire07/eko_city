@@ -35,7 +35,7 @@ function anInstance(kind){ const M=anModel(kind), J=M.J;
   const bones=J.bones.map(b=>{ const o=new THREE.Bone(); o.name=b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); o.scale.fromArray(b.s); return o; });
   J.bones.forEach((b,i)=>{ (b.p>=0?bones[b.p]:rig).add(bones[i]); });
   const mesh=new THREE.SkinnedMesh(M.g,_AN_MAT); rig.add(mesh); rig.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton(bones,J.bones.map(b=>new THREE.Matrix4().fromArray(b.inv))),new THREE.Matrix4());
+  mesh.bind(new THREE.Skeleton(bones,J.bones.map(b=>new THREE.Matrix4().fromArray(b.inv))),new THREE.Matrix4()); skinTrack(mesh);
   mesh.frustumCulled=false; mesh.castShadow=!(typeof quality!=='undefined'&&quality==='low');
   rig.scale.setScalar(M.sc);
   const mixer=new THREE.AnimationMixer(rig), act={}; for(const c of M.clips) act[c.name]=mixer.clipAction(c);

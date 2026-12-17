@@ -1,4 +1,5 @@
 // =====================================================================
+CH_TONES=true;   // Eko City: townspeople get Lagos skin tones (see chToneGeo in p10)
 // EKO CITY: world layout (geography, districts, roads, bridges, landmarks)
 // Only included in eko-city.html. Overrides the few Port Lumen functions
 // that have Port Lumen's map built in (bounds, footBounds, surfaceAt,

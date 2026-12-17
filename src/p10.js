@@ -24,13 +24,24 @@ function chModel(key){
     return new THREE.VectorKeyframeTrack(t.b+'.position',times,Float32Array.from(A.at(bi++,Float32Array,t.n*3))); }).filter(Boolean))); }
   return _CH_MODELS[key]={J,g,clips:_CH_ANIMS[ak]};
 }
-function chInstance(key){
+// Skin tones. Every character pack model shares one light skin colour (#cead86). Eko City turns on CH_TONES so its townspeople get
+// a range of brown skin tones (the player's own characters keep theirs). chToneGeo copies a model's colours once per tone.
+var CH_TONES=null;
+const CH_SKIN=[0.808,0.678,0.525], SKIN_TONES=['#8d5524','#6f4428','#5c3820','#4a2c1a','#7b4a2c','#a0673d','#3f2617'];
+function chIsSkin(r,g,b,tol){ return Math.abs(r-CH_SKIN[0])<tol&&Math.abs(g-CH_SKIN[1])<tol&&Math.abs(b-CH_SKIN[2])<tol; }
+function chToneGeo(M,tone){ M.tg=M.tg||{}; if(M.tg[tone]) return M.tg[tone]; const g=M.g.clone(), C=g.attributes.color.clone(), c=new THREE.Color(tone);
+  for(let i=0;i<C.count;i++) if(chIsSkin(C.getX(i),C.getY(i),C.getZ(i),0.02)) C.setXYZ(i,c.r,c.g,c.b);
+  g.setAttribute('color',C); return M.tg[tone]=g; }
+function chPickTone(o){ if(!CH_TONES) return null; if(o&&o.tone!==undefined) return o.tone;
+  if(typeof state!=='undefined'&&o===state.outfit) return null; if(typeof CHARS!=='undefined'&&CHARS.some(c=>c&&c.outfit===o)) return null;
+  return SKIN_TONES[Math.floor(Math.random()*SKIN_TONES.length)]; }
+function chInstance(key,tone){
   const M=chModel(key)||chModel('m_casual_hoodie');
   _CH_MAT=_CH_MAT||new THREE.MeshLambertMaterial({vertexColors:true,skinning:true});
   const J=M.J, root=new THREE.Group();
   const bones=J.bones.map(b=>{ const o=new THREE.Bone(); o.name=b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); o.scale.fromArray(b.s); return o; });
   J.bones.forEach((b,i)=>{ (b.p>=0?bones[b.p]:root).add(bones[i]); });
-  const mesh=new THREE.SkinnedMesh(M.g,_CH_MAT); root.add(mesh); root.updateMatrixWorld(true);
+  const mesh=new THREE.SkinnedMesh(tone?chToneGeo(M,tone):M.g,_CH_MAT); root.add(mesh); root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton(bones,J.bones.map(b=>new THREE.Matrix4().fromArray(b.inv))),new THREE.Matrix4());
   mesh.frustumCulled=false; mesh.castShadow=true;
   root.scale.setScalar((key[0]==='w'?1.7:1.78)/188);
@@ -44,7 +55,7 @@ function makePerson(o){
   if(!window.fflate||!window.PL_CHARS){ const P=makePersonOld(o); P.gesture=()=>{}; P.ges=0; P.inst={mesh:new THREE.Object3D(),mixer:{update(){}}}; return P; }
   const g=new THREE.Group(), dummy=()=>new THREE.Object3D();
   const P={g,key:null,inst:null,cur:null,ges:0,gesName:null,legL:dummy(),legR:dummy(),armL:dummy(),armR:dummy(),ph:0,
-    load(key){ if(this.inst){ g.remove(this.inst.root); this.inst.mixer.stopAllAction(); } this.key=key; this.inst=chInstance(key); g.add(this.inst.root); this.cur=null; this.play('Idle',0); this.inst.mixer.update(0.01); },
+    load(key){ if(this.inst){ g.remove(this.inst.root); this.inst.mixer.stopAllAction(); } this.key=key; this.inst=chInstance(key,this.tone); g.add(this.inst.root); this.cur=null; this.play('Idle',0); this.inst.mixer.update(0.01); },
     play(n,fade=0.22,once=false){ const A=this.inst.actions[n]; if(!A||this.cur===n) return; const prev=this.inst.actions[this.cur];
       A.reset(); A.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat); A.clampWhenFinished=once; A.enabled=true; A.setEffectiveWeight(1); A.play(); if(prev&&fade>0) prev.crossFadeTo(A,fade,false); else if(prev) prev.stop(); this.cur=n; },
     gesture(n,dur=1.2){ this.ges=dur; this.gesName=n; this.play(n,0.15,n!=='Wave'); },
@@ -53,7 +64,7 @@ function makePerson(o){
       if(this.ges>0){ this.ges-=dt; if(this.gesName==='Wave'&&this.cur!=='Wave') this.play('Wave'); }
       else { const n=spd>3.2?'Run':spd>0.4?'Walk':'Idle'; this.play(n); const a=A.actions[n]; if(a) a.timeScale=n==='Walk'?clamp(spd/1.4,0.6,1.7):n==='Run'?clamp(spd/6,0.75,1.5):1; }
       A.mixer.update(dt); }};
-  P.load(pickModelFor(o)); return P;
+  P.tone=chPickTone(o); P.load(pickModelFor(o)); return P;
 }
 // ---------- pedestrians with real characters (recycled around the player) ----------
 let PED_BLOCKS=null;

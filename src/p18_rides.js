@@ -10,10 +10,14 @@ function rideRaw(key,lod){ const A=(window.PL_RIDES&&PL_RIDES[key])||(window.PL_
   if(m._d) return m._d; const bin=Uint8Array.from(atob(m.z),c=>c.charCodeAt(0)), buf=fflate.unzlibSync(bin).buffer, [nv,ni]=m.n;
   return m._d={pos:new Int16Array(buf,0,nv*3),col:new Uint8Array(buf,nv*6,nv*3),idx:new Uint16Array(buf,m.io,ni),bb:m.bb}; }
 // flat-shaded geometry (one colour per face) with the attributes mergeItems and the vehicle code expect
+// baked riders (r_*) in Eko take Lagos skin tones like the townspeople (see chToneGeo in p10)
+let TONE_C=null;
 function rideGeo(key,lod,paint){ const ck=key+'|'+lod+'|'+(paint||''); if(ck in RIDEG) return RIDEG[ck]; let g=null;
+  const tone=CH_TONES&&key.slice(0,2)==='r_'; if(tone&&!TONE_C) TONE_C=[SKIN_TONES[2],SKIN_TONES[0],SKIN_TONES[4],SKIN_TONES[3]].map(c=>new T.Color(c));
   try{ const D=rideRaw(key,lod); if(D){ const {pos,col,idx}=D, ni=idx.length, P=new Float32Array(ni*3), C=new Float32Array(ni*3), pc=new T.Color(paint||'#c0392b');
       for(let t=0;t<ni;t+=3){ let r=0,gg=0,b=0,np=0,nc=0; for(let k=0;k<3;k++){ const v=idx[t+k]; if(col[v*3]===254&&col[v*3+1]===0&&col[v*3+2]===254) np++; else { r+=col[v*3]; gg+=col[v*3+1]; b+=col[v*3+2]; nc++; } }
         let cr,cg,cb; if(np>=2||!nc){ cr=pc.r; cg=pc.g; cb=pc.b; } else { cr=r/nc/255; cg=gg/nc/255; cb=b/nc/255; }
+        if(tone&&np<2&&nc&&chIsSkin(cr,cg,cb,0.07)){ const tc=TONE_C[Math.abs(Math.floor(pos[idx[t]*3+2]/450))%TONE_C.length]; cr=tc.r; cg=tc.g; cb=tc.b; }   // each rider (by seat position) gets a skin tone
         for(let k=0;k<3;k++){ const v=idx[t+k], o=(t+k)*3; P[o]=pos[v*3]/1000; P[o+1]=pos[v*3+1]/1000; P[o+2]=pos[v*3+2]/1000; C[o]=cr; C[o+1]=cg; C[o+2]=cb; } }
       g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P,3)); g.setAttribute('color',new T.BufferAttribute(C,3)); g.setAttribute('uv',new T.BufferAttribute(new Float32Array(ni*2),2)); g.computeVertexNormals(); g.computeBoundingSphere(); } }
   catch(e){ console.warn('ride model',key,e); g=null; }

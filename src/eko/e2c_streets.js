@@ -81,6 +81,17 @@ function plTree(B,x,z,s,kind){
   if(kind==='almond'){ for(let k=0;k<3;k++) put('lam','ico0',['#4f7a3a','#5d8a43','#466e33'][k],x+(k-1)*0.4*s,(3.0+k*1.1)*s,z+(k%2-0.5)*0.5*s,(5.6-k*1.3)*s,1.1*s,(5.2-k*1.2)*s,k,0,0,B); }
   else { put('lam','ico0','#3f6430',x,4.4*s,z,5.0*s,3.6*s,5.0*s,x,0,0,B); put('lam','ico0','#4b733a',x+0.9*s,5.1*s,z-0.5*s,3.4*s,2.6*s,3.4*s,z,0,0,B); put('lam','ico0','#365a2a',x-1.0*s,4.0*s,z+0.7*s,3.0*s,2.2*s,3.0*s,0,0,0,B); } }
 function plUmbrella(B,x,z,c0,c1){ put('lam','cyl6','#d9d9d4',x,1.3,z,0.08,2.6,0.08,0,0,0,B); put('lam','cone8',c0,x,2.85,z,3.4,0.7,3.4,0,0,0,B); put('lam','cone8',c1,x,2.86,z,1.4,0.72,1.4,0,0,0,B); }
+
+// ---------- Phase 5: townspeople baked into the chunk batches (src/folkassets.html, tools/folk) ----------
+// Posed figures merge into the 'lam' batch like the props, so they cost triangles but no draw calls. They face +Z before ry.
+// Picks come from mdlHash, never from the layout rng, so the city's seeded layout does not move.
+// On Low only the main figure of each spot is drawn (trader, mechanic, one on each bench): buyers and the rest are left out.
+const FOLK_N={stool:6,bench:6,cheer:4,squat:4,stand:6,buy:4};
+function folkKey(kind,h){ return 'f_'+kind+'_'+(Math.floor(h*977)%FOLK_N[kind]); }
+function folkPut(B,kind,x,z,ry,h){ return mdlPut(B,folkKey(kind,h),x,0,z,ry); }
+function folkSeat(B,x,z,c){ pb(B,'lam',c||'#6a4a32',x,0,z,0.4,0.42,0.4); }                 // a low wooden stool
+function folkBench(B,x,z,ry,w){ const along=Math.abs(Math.sin(ry))<0.5; pb(B,'lam','#7a5a3e',x,0.36,z,along?w:0.42,0.08,along?0.42:w); for(const k of [-1,1]) pb(B,'lam','#5e4430',x+(along?k*(w/2-0.15):0),0,z+(along?0:k*(w/2-0.15)),0.1,0.36,0.1); }
+function folkOn(){ return NEWLOOK&&hasMdl('f_stool_0'); }
 function plStall(B,x,z,c0,c1,goods){ plUmbrella(B,x,z,c0,c1); pb(B,'lam','#7a5a3e',x,0,z+0.4,1.8,0.85,0.9); if(quality==='low'){ pb(B,'lam',goods[0],x,0.85,z+0.4,1.5,0.22,0.6); return; } for(let k=0;k<4;k++) pb(B,'lam',goods[k%goods.length],x-0.6+k*0.4,0.85,z+0.4,0.3,0.22,0.6);
   pb(B,'lam','#3a6fb0',x+1.1,0,z-0.4,0.45,0.45,0.45); pb(B,'lam','#e8e6e0',x-1.1,0,z-0.5,0.45,0.5,0.45); }
 function plSign(B,k,x,y,z,w,h,ry){ put('plHand',PL_HANDGEO[k],'#ffffff',x,y,z,w,h,1,ry,0,0,B); }
@@ -235,7 +246,9 @@ function lgPilotBuilding(b,i,B){ const p=b.pilot, H=b.h, s=p.s, fz=b.z-s*b.d/2, 
   if(!lo) for(const [u,f] of p.ac) put('lam','box','#d8d8d4',b.x+u*b.w,f*fh+2.2,fz-s*0.32,0.9,0.55,0.6,0,0,0,B);
   // lock-up shops on the ground floor, facing the street, under a corrugated awning
   if(p.shop){ const ry=s>0?Math.PI:0; put('lgShop'+p.shop.k,plShopGeo(b.w),'#ffffff',b.x,1.8,fz-s*0.04,b.w,3.6,1,ry,0,0,B);
-    put('corr','box',p.shop.aw,b.x,3.5,fz-s*0.9,b.w+0.4,0.1,1.8,0,-0.12*s,0,B); }
+    put('corr','box',p.shop.aw,b.x,3.5,fz-s*0.9,b.w+0.4,0.1,1.8,0,-0.12*s,0,B);
+    if(folkOn()&&b.w>5){ const h=lgHash(i,31); if(h<0.22){ const bx=b.x+(h/0.22-0.5)*(b.w-3.4), bz=fz-s*1.05, ry=s>0?Math.PI:0;   // a bench under the awning: people sitting out front
+      folkBench(B,bx,bz,ry,1.8); folkPut(B,'bench',bx-0.42,bz,ry,h*9%1); if(h<0.12&&!lo) folkPut(B,'bench',bx+0.45,bz,ry+0.25,h*17%1); } } }
 }
 
 // ---------- drawing the plot extras (per chunk) ----------
@@ -250,14 +263,20 @@ function plDrawItem(B,it,P){ const s=P?P.s:1, lo=quality==='low';
   else if(it.k==='cont'){ const fz=it.z-s*1.23; put('corr',CONT_G,it.c,it.x,1.3,it.z,1,1,1,0,0,0,B);
     pb(B,'lam','#2a2622',it.x,0.05,fz-s*0.01,3.2,2.1,0.04); pb(B,'lam','#7a5a3e',it.x,0,fz-s*0.5,3.0,0.9,0.7);
     put('corr','box','#8e979c',it.x,2.75,fz-s*0.8,6.4,0.08,1.8,0,-0.1*s,0,B); plSign(B,it.sign,it.x,3.15,fz-s*0.05,4.2,0.8,s>0?Math.PI:0); }
-  else if(it.k==='stall') plStall(B,it.x,it.z,it.u[0],it.u[1],it.goods);
+  else if(it.k==='stall'){ plStall(B,it.x,it.z,it.u[0],it.u[1],it.goods);
+    if(folkOn()){ const h=mdlHash(it.x,it.z), vz=s>0?it.z+1.25:it.z-0.45, ry=s>0?Math.PI:0, dx=(h-0.5)*0.6;   // the trader sits behind the table, facing the street
+      if(h<0.85){ folkSeat(B,it.x+dx,vz); folkPut(B,'stool',it.x+dx,vz,ry,h); }
+      if(h>0.55&&!lo) folkPut(B,h>0.75?'buy':'stand',it.x-dx*1.5,s>0?it.z-0.75:it.z+1.55,ry+Math.PI,h*7%1); } }
   else if(it.k==='car') plCar(B,it.x,it.z,it.ry,it.c,it.old);
   else if(it.k==='gen'){ if(!lo) pb(B,'lam',it.c,it.x,0,it.z,1.3,1.0,0.8); }
   else if(it.k==='tree') plTree(B,it.x,it.z,it.s,it.kind);
   else if(it.k==='shed'){ for(const sx of [-1,1]) for(const sz of [-1,1]) pb(B,'lam','#6a5a4a',it.x+sx*(it.w/2-0.2),0,it.z+sz*2.05,0.15,3.2,0.15);
   if(it.k==='shed'&&typeof hasMdl==='function'&&hasMdl('drum_blue')){ const h=mdlHash(it.x,it.z), sx=h<0.5?1:-1, dx=it.x+sx*(it.w/2-0.75);   // oil drums and a wheelbarrow under the shed roof
     mdlPut(B,h<0.3?'drum_red':'drum_blue',dx,0,it.z-1.3,h*6); if(h>0.4) mdlPut(B,'drum_red',dx,0,it.z-0.6,h*9); if(h>0.6&&it.w>4.5) mdlPut(B,'wheelbarrow',it.x-sx*(it.w/2-0.9),0,it.z+0.6,h>0.8?0:Math.PI); }
-    put('corr','box',it.c,it.x,3.25,it.z,it.w+0.6,0.1,it.d+0.6,0,0.08*s,0,B); pb(B,'lam','#4a3f35',it.x,0,it.z,2.2,0.9,1.0); }
+    put('corr','box',it.c,it.x,3.25,it.z,it.w+0.6,0.1,it.d+0.6,0,0.08*s,0,B); pb(B,'lam','#4a3f35',it.x,0,it.z,2.2,0.9,1.0);
+    if(folkOn()){ const h=mdlHash(it.z,it.x), sx=h<0.5?-1:1;   // mechanics: one at the bench, one squatting on a low stool by the work
+      folkPut(B,'stand',it.x,it.z+(s>0?-0.85:0.85),s>0?0:Math.PI,h);
+      if(h>0.25&&!lo){ const qx=it.x+sx*Math.min(1.6,it.w/2-1), qz=it.z+(s>0?-1.6:1.6); pb(B,'lam','#3b3530',qx,0,qz,0.32,0.3,0.32); folkPut(B,'squat',qx,qz,h*12,h*5%1); } } }
   else if(it.k==='tyres'){ if(!lo) for(let k=0;k<it.n;k++) put('lam','cyl6','#1c1c1c',it.x+(k%2)*0.25,0.15+k*0.28,it.z,1.2,0.26,1.2,k,0,0,B); }
   else if(it.k==='sign'){ if(it.wall) plSign(B,it.sign,it.x,it.y,it.z,3.4,0.65,it.ry); else { pb(B,'lam','#5a4a3e',it.x,0,it.z,0.12,2.2,0.12); plSign(B,it.sign,it.x,2.6,it.z,2.6,0.8,it.ry); } }
   // modern districts
@@ -267,7 +286,12 @@ function plDrawItem(B,it,P){ const s=P?P.s:1, lo=quality==='low';
   else if(it.k==='shed2'){ // open market shed: corrugated roof on four posts, two tables of goods
     for(const sx of [-1,1]) for(const sz of [-1,1]) pb(B,'lam','#6a5a4a',it.x+sx*(it.w/2-0.15),0,it.z+sz*(it.d/2-0.15),0.14,2.8,0.14);
     put('corr','box',it.c,it.x,2.9,it.z,it.w+0.5,0.08,it.d+0.5,0,it.t,0,B);
-    for(const sz of [-1,1]){ pb(B,'lam','#7a5a3e',it.x,0,it.z+sz*it.d*0.22,it.w-1,0.85,1.1); if(!lo) for(let k=0;k<3;k++) pb(B,'lam',it.g[(k+(sz>0?1:0))%it.g.length],it.x-it.w*0.3+k*it.w*0.3,0.85,it.z+sz*it.d*0.22,it.w*0.22,0.25,0.8); } }
+    for(const sz of [-1,1]){ pb(B,'lam','#7a5a3e',it.x,0,it.z+sz*it.d*0.22,it.w-1,0.85,1.1); if(!lo) for(let k=0;k<3;k++) pb(B,'lam',it.g[(k+(sz>0?1:0))%it.g.length],it.x-it.w*0.3+k*it.w*0.3,0.85,it.z+sz*it.d*0.22,it.w*0.22,0.25,0.8); }
+    if(folkOn()){ const h=mdlHash(it.x,it.z);   // market women on stools in the middle, each facing her own table; buyers in the aisles
+      for(const sz of [-1,1]){ const hh=(h*(sz>0?13:29))%1, vx=it.x+(hh-0.5)*it.w*0.5, ry=sz>0?0:Math.PI; if(hh<0.12) continue;
+        folkSeat(B,vx,it.z+sz*0.22); folkPut(B,'stool',vx,it.z+sz*0.22,ry,hh);
+        if(hh>0.3&&!lo) folkPut(B,hh>0.65?'buy':'stand',vx+(hh-0.6)*2,it.z+sz*(it.d*0.22+1.15),ry+Math.PI,hh*7%1); }
+      if(h>0.5&&!lo){ const ex=it.x+(h>0.75?1:-1)*(it.w/2+0.2); folkPut(B,'stand',ex,it.z+(h-0.62)*3,h>0.75?-Math.PI/2:Math.PI/2,h*3%1); } } }
   else if(it.k==='road'){ for(const q of it.q) flat(q[0],q[1],q[2],q[3],q[4],q[5],B); }
 }
 

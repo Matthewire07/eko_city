@@ -220,15 +220,21 @@ function ekoShell(){ EB.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0);
   im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); EKO_SHELL=im; }
 // detailed geometry for one chunk
 // same result as mergeItems (p2.js), with the matrix maths written out (it is the slowest part of building a chunk)
-function ekoMerge(items,count){ const pos=new Float32Array(count*3), nor=new Float32Array(count*3), uv=new Float32Array(count*2), ca=new Float32Array(count*3), nm=new T.Matrix3(); let o=0;
-  for(const it of items){ const g=it.src, P=g.attributes.position.array, N=g.attributes.normal.array, U=g.attributes.uv&&g.attributes.uv.array, C=g.attributes.color&&g.attributes.color.array, n=g.attributes.position.count, c=it.c, e=it.m.elements;
+// merging is resumable: ekoMergeStart sets the buffers up, ekoMergeStep fills them item by item until its deadline,
+// so a very full material is spread over frames and still ends as ONE mesh (one draw call, not one per part)
+function ekoMergeStart(items,count){ return {items,i:0,o:0,pos:new Float32Array(count*3),nor:new Float32Array(count*3),uv:new Float32Array(count*2),ca:new Float32Array(count*3),nm:new T.Matrix3()}; }
+function ekoMerge(items,count){ const st=ekoMergeStart(items,count); ekoMergeStep(st,Infinity); return ekoMergeGeo(st); }
+function ekoMergeStep(st,until){ const {items,pos,nor,uv,ca,nm}=st; let o=st.o;
+  while(st.i<items.length){ const it=items[st.i++]; const g=it.src, P=g.attributes.position.array, N=g.attributes.normal.array, U=g.attributes.uv&&g.attributes.uv.array, C=g.attributes.color&&g.attributes.color.array, n=g.attributes.position.count, c=it.c, e=it.m.elements;
     nm.getNormalMatrix(it.m); const q=nm.elements;
     for(let i=0;i<n;i++){ const k=(o+i)*3, i3=i*3, x=P[i3], y=P[i3+1], z=P[i3+2];
       pos[k]=e[0]*x+e[4]*y+e[8]*z+e[12]; pos[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; pos[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
       const a=N[i3], b=N[i3+1], d=N[i3+2]; let nx=q[0]*a+q[3]*b+q[6]*d, ny=q[1]*a+q[4]*b+q[7]*d, nz=q[2]*a+q[5]*b+q[8]*d; const l=Math.hypot(nx,ny,nz)||1; nor[k]=nx/l; nor[k+1]=ny/l; nor[k+2]=nz/l;
       if(c){ ca[k]=c.r; ca[k+1]=c.g; ca[k+2]=c.b; } else if(C){ ca[k]=C[i3]; ca[k+1]=C[i3+1]; ca[k+2]=C[i3+2]; } else ca[k]=ca[k+1]=ca[k+2]=1;
       if(U){ uv[(o+i)*2]=U[i*2]; uv[(o+i)*2+1]=U[i*2+1]; } }
-    o+=n; }
+    o+=n; if((st.i&31)===0&&performance.now()>until) break; }
+  st.o=o; return st.i>=items.length; }
+function ekoMergeGeo(st){ const {pos,nor,uv,ca}=st;
   const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('normal',new T.BufferAttribute(nor,3)); geo.setAttribute('uv',new T.BufferAttribute(uv,2)); geo.setAttribute('color',new T.BufferAttribute(ca,3));
   geo.computeBoundingSphere(); return geo; }
 // building a chunk is spread over frames: each frame works on it for a few milliseconds, then it is merged and shown
@@ -237,10 +243,11 @@ function buildChunk(ch,budget=Infinity){ if(!ch.job) ch.job={B:new Batcher(0),gr
   if(!j.extras){ lgChunkExtras(ch,j.B,j.grp); j.extras=true; if(performance.now()-t0>budget) return false; }   // street furniture and wires
   // merge one material at a time (same as Batcher.build, spread over frames)
   if(!j.bins) j.bins=[...j.B.map.values()];
-  while(j.bins.length){ const tm=performance.now(), b=j.bins.pop();
-    // a very full material is merged in parts, so no single frame does all of it
-    if(b.count>16000&&b.items.length>1){ const h=b.items.length>>1, cnt=l=>l.reduce((n,q)=>n+q.src.attributes.position.count,0), A=b.items.slice(0,h), C=b.items.slice(h); j.bins.push({mat:b.mat,items:A,count:cnt(A)},{mat:b.mat,items:C,count:cnt(C)}); continue; }
-    const mesh=new T.Mesh(ekoMerge(b.items,b.count),M[b.mat]), ns=NOSHADOW(b.mat);
+  while(j.bins.length||j.mg){ const tm=performance.now();
+    // a very full material is merged over several frames (no single frame does all of it), but into one mesh
+    if(!j.mg){ const b=j.bins.pop(); j.mg=ekoMergeStart(b.items,b.count); j.mg.mat=b.mat; }
+    if(!ekoMergeStep(j.mg,t0+budget)){ ESTREAM.mergeMs=Math.max(ESTREAM.mergeMs||0,performance.now()-tm); return false; }
+    const mat=j.mg.mat, mesh=new T.Mesh(ekoMergeGeo(j.mg),M[mat]), ns=NOSHADOW(mat); j.mg=null;
     mesh.castShadow=!ns; mesh.receiveShadow=!ns; mesh.matrixAutoUpdate=false; mesh.updateMatrix(); j.grp.add(mesh); ESTREAM.mergeMs=Math.max(ESTREAM.mergeMs||0,performance.now()-tm);
     if(j.bins.length&&performance.now()-t0>budget) return false; }
   scene.add(j.grp); ch.g=j.grp; ch.job=null;

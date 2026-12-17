@@ -26,11 +26,16 @@ function chModel(key){
 }
 // Skin tones. Every character pack model shares one light skin colour (#cead86). Eko City turns on CH_TONES so its townspeople get
 // a range of brown skin tones (the player's own characters keep theirs). chToneGeo copies a model's colours once per tone.
-var CH_TONES=null;
+var CH_TONES=null;   // set true by a city (Eko) to tone townspeople's skin and darken light hair (chToneGeo)
 const CH_SKIN=[0.808,0.678,0.525], SKIN_TONES=['#8d5524','#6f4428','#5c3820','#4a2c1a','#7b4a2c','#a0673d','#3f2617'];
 function chIsSkin(r,g,b,tol){ return Math.abs(r-CH_SKIN[0])<tol&&Math.abs(g-CH_SKIN[1])<tol&&Math.abs(b-CH_SKIN[2])<tol; }
 function chToneGeo(M,tone){ M.tg=M.tg||{}; if(M.tg[tone]) return M.tg[tone]; const g=M.g.clone(), C=g.attributes.color.clone(), c=new THREE.Color(tone);
-  for(let i=0;i<C.count;i++) if(chIsSkin(C.getX(i),C.getY(i),C.getZ(i),0.02)) C.setXYZ(i,c.r,c.g,c.b);
+  const P=g.attributes.position; let y0=1e9,y1=-1e9; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<y0) y0=y; if(y>y1) y1=y; }
+  const yh=y0+(y1-y0)*0.86, hc=new THREE.Color(), hsl={}, dark=new THREE.Color('#1e1712');
+  for(let i=0;i<C.count;i++){ const r=C.getX(i), gg=C.getY(i), b=C.getZ(i);
+    if(chIsSkin(r,gg,b,0.02)){ C.setXYZ(i,c.r,c.g,c.b); continue; }
+    // light hair (blonde, ginger, light brown) at the top of the head goes dark: most of the town has dark hair
+    if(P.getY(i)>yh){ hc.setRGB(r,gg,b).getHSL(hsl); if(hsl.h>0.03&&hsl.h<0.16&&hsl.l>0.28&&hsl.s>0.25) C.setXYZ(i,dark.r,dark.g,dark.b); } }
   g.setAttribute('color',C); return M.tg[tone]=g; }
 function chPickTone(o){ if(!CH_TONES) return null; if(o&&o.tone!==undefined) return o.tone;
   if(typeof state!=='undefined'&&o===state.outfit) return null; if(typeof CHARS!=='undefined'&&CHARS.some(c=>c&&c.outfit===o)) return null;

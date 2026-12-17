@@ -241,6 +241,10 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 - `anim.html` + `anim.js` (headless Chromium, FBXLoader) bake each skinned animal to its rest pose, sample `Texture_1.png` per triangle into a small palette, and keep the idle, walk, run and eat clips. Output is one packed blob per animal in `src/animalassets.html` (`window.PL_ANIMALS`, about 400 KB).
 - Runtime (`p19_animals.js`): worlds list herds with `animalHerd(kind,x,z,r,n,rMin)`. Herds are built only within 85 m of the player, at most 14 animals at once (3 on Low, and on Low only while on foot, to keep Mushin inside its draw-call budget). Animals wander, idle and run from the player or a fast car.
 
+### Townspeople pipeline (`tools/folk/`)
+- `pose_folk.js` poses game characters (stool, bench, cheer, squat, stand, buy) in headless Chromium. It sets their skin tones and Ankara-style clothing colours. `bake_folk.js` simplifies each figure to a hi and a lo version (400 / 120 triangles). `make_folk.js` writes `src/folkassets.html` into `PL_PROPS` as `f_<pose>_<n>`.
+- In Eko, `folkPut(B,kind,x,z,ry,h)` (e2c_streets) merges a figure into the chunk batch, chosen with `mdlHash`, never the layout rng. On Low, only the main figure at each spot is drawn.
+
 ### Character asset pipeline (`tools/`)
 - `conv3.html`, served over http, loads an FBX with three.js FBXLoader in headless Chromium.
 - **Mesh conversion:** it bakes each skinned mesh to its rest pose with `boneTransform` and merges all parts into one geometry. Bones are deduplicated by name, because the packs contain duplicate skeletons whose parent links are broken. Parents are resolved by walking up to the nearest named ancestor. Bone inverses are recomputed and positions quantized to int16.
@@ -269,6 +273,7 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 - **Eko test hooks** (`window.__pl`, `world:'eko'`): `pose`, `walkTo`, `where`, `info` (draw calls, triangles, chunks, heap, worst chunk-building frame), `stats`, `meshes` (what is drawn), `pick`, `road`, `wet`, `hAt`, `bridge(i)`, `bld(i)`, `furn(type,n)` (kiosk, bill, pole, light), `desk`, `dlg`, `travel`, `cash(v)`, `save`, `probe` (runs every per-frame update once and reports failures). Port Lumen also gained `travel`, `cash(v)`, `where`, `desk`.
 - The plan for Eko City, a second, Lagos-inspired world, is in `docs/EKO_CITY_PHASE1.md`. Progress is logged in `docs/EKO_CITY_PROGRESS.md`.
 - **Shared systems (both worlds):** `src/sys/s1_vehicles.js` (vehicle physics and traffic), `s2_police.js` (police) and `s3_people.js` (pedestrians and witnesses), listed in `SYS` in `build.py` and included in both pages. Each switches itself off after repeated errors and hands over to the older code. See `docs/EKO_SYSTEMS_AUDIT.md`; rollback is `SYS = []`.
+- **Phase 5 (People)** is described in `docs/EKO_CITY_PROGRESS.md`. It added baked townspeople at stalls, sheds, markets and shopfronts; viewing centres (`ekoViewing`); the day's rhythm (`EKO_DAY`); hawkers at busy junctions; Web Audio sound zones (`src/eko/e5_life.js`); and skin tones (`CH_TONES`). New dialogue is drafted in `docs/EKO_PHASE5_DIALOGUE.md` and stays off (`EKO_LINES.approved`) until the user approves it.
 - Rule: Port Lumen must keep working unchanged; Eko City is built as a separate page that shares the engine parts.
 
 ## 7. Ideas the user has asked about or might want next
@@ -293,3 +298,4 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 14. Fixed camera shake while walking and shadow shimmer.
 15. Eko City Phase 1: audit and plan (`docs/`), no game code changed (current version).
 16. Added the user's packs: the Chopper (Harley), Kenney industrial buildings, farm props, a new player house in both cities, and animated chickens, dogs, cats, deer and horses.
+17. Eko City Phase 5 (People): townspeople, viewing centres, hawkers, daily rhythm, sound zones, skin tones; dialogue drafted for review.

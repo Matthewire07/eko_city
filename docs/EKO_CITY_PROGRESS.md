@@ -318,3 +318,60 @@ Set `SYS = []` in `build.py` and rebuild, or remove entries from the end of `SYS
 - To go back to the old boxes for the bike, okadas and kekes, remove `read('rideassets.html')` from both pages in `build.py` and rebuild. The code falls back by itself when the models are missing.
 - To undo it all in git: `git checkout 8539e10 -- . && git rm -rq --cached src/p18_rides.js src/rideassets.html tools/rides && rm -rf src/p18_rides.js src/rideassets.html tools/rides`, then `python3 build.py`.
 - No save data was added.
+
+## Phase 5: People (first pass)
+
+### What's in
+- **Townspeople at work.** These are posed figures baked into the street batches. They add triangles but no draw calls.
+  - Traders sit on stools behind roadside stalls, facing the street. Sometimes a buyer stands in front.
+  - At Isale and Oyingbo markets, women sit between the tables of each shed. Buyers stand in the aisles, and traders stand at the shed ends.
+  - At mechanic yards, one mechanic stands at the workbench and another squats on a low stool.
+  - Some lock-up shops have a bench under the awning with one or two people sitting out front.
+- **Viewing centres** in Masha Park, Mushin Lanes, Ajeg Town and the Workshop Quarter. Each is an open shed facing a road, with:
+  - a TV showing a match: a green pitch, lines and players, all glowing so they show at night;
+  - three benches of seated and cheering fans, and a few people standing at the back;
+  - a generator, a hand-painted name board, and a fixture board with made-up clubs and a price.
+- **The day's rhythm.** `EKO_DAY` sets how busy each hour is: quiet early, morning rush, the working day, evening rush, then quiet late. Walkers, hawkers and sound levels all follow it.
+- **Hawkers** carry head trays of pure water, gala and plantain chips.
+  - They wait just round the corner from busy mainland junctions.
+  - When a car stops nearby, the nearest hawker walks to the driver's window (the left side, since Nigeria drives on the right) and stays until the car moves.
+  - They work 06:30–19:30.
+  - Numbers: Low 1 (on foot only), Medium 2, High 3.
+- **Sound zones,** all made with Web Audio:
+  - market murmur, louder by day;
+  - workshop clinks by day;
+  - generator hum, louder after dark;
+  - a viewing-centre crowd with roars now and then, strongest in the evening.
+  - Each fades with distance and goes silent indoors.
+- **Skin tones and hair.** Eko townspeople, police, hawkers and baked riders get a range of skin tones, and light hair is darkened.
+  - The player's characters are unchanged.
+  - Port Lumen is unchanged (`CH_TONES` is off there).
+- **Dialogue** for hawkers and the viewing crowd is drafted in English, Pidgin and Yoruba in `docs/EKO_PHASE5_DIALOGUE.md`. It is **off** (`EKO_LINES.approved=false`) until you review it.
+- **Fewer draw calls.** A busy chunk's material used to be split into several meshes so its merge could be spread over frames. It is still spread over frames, but now ends as one mesh.
+  - Mushin Low went from 149 to 127 calls.
+  - The catch: whole-chunk meshes cull less precisely, so triangle counts rose a little.
+
+### Files
+- `tools/folk/`: `pose_folk.js` (poses and colours), `bake_folk.js`, `make_folk.js`, which produce `src/folkassets.html` (30 figures, 180 KB).
+- `src/eko/e2c_streets.js`: `folkPut`, `folkBench`, the stall, shed, market and shopfront hooks, `ekoViewing` and `ekoViewingDraw`, and `PL_HAND_X`.
+- `src/eko/e5_life.js` (new): `EKO_DAY`, the walker schedule, hawkers, sound zones and `EKO_LINES`.
+- `src/eko/e2_build.js`: resumable chunk merging (`ekoMergeStart`, `ekoMergeStep`, `ekoMergeGeo`).
+- `src/p10.js`: `chToneGeo` and `CH_TONES`. `src/p18_rides.js`: rider tones.
+
+### Status
+| Feature | Status |
+|---|---|
+| Both layout fingerprints unchanged | **Tested** |
+| Stall, shed, market and bench people; viewing centres | **Tested** (screenshots) |
+| Hawker walks to your stopped car's window, then goes back | **Tested** (scripted, Mushin, noon) |
+| Hawkers approaching stopped traffic | Works in code (same path); **not watched on screen** |
+| Walker and hawker numbers by hour | **Tested** (values at 02:24 and 18:00) |
+| Sound zones | **Running without errors**; levels checked by script. **Not listened to**: please tell me if anything is too loud or too odd. |
+| Eko Low budget, people and hawkers on | **Tested:** worst 129 draw calls / 333k triangles (budget 150 / 350k) |
+| Smoke test, no errors | **Tested** |
+| On real phones | **Not tested** |
+
+### Not done yet in Phase 5
+- Dialogue switched on (waits for your review).
+- Workshops you can walk into, and vendors you can buy from. Those are Phase 6 (Gameplay).
+- Static figures stay all day; only the animated hawkers and walkers follow the clock.

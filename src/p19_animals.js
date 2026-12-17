@@ -10,7 +10,7 @@ const ANIM_KIND={
   deer:   {h:1.45, walk:1.1,  run:7.0, wspd:1.0, rspd:1.0, flee:9,   carFlee:14, idle:[4,10]},
   horse:  {h:1.62, walk:1.5,  run:7.5, wspd:1.0, rspd:1.0, flee:0,   carFlee:8,  idle:[5,12], eat:1},
 };
-const ANIM_NEAR=85, ANIM_FAR=120, ANIM_CAP=14, ANIM_CAP_LOW=3, HERDS=[];
+const ANIM_NEAR=85, ANIM_FAR=120, ANIM_CAP=14, ANIM_CAP_LOW=5, ANIM_CAP_LOW_CAR=3, HERDS=[];
 // walkers' collision (wgrid): the car grid also holds car-only slabs over parks and plazas
 function anWall(x,z){ const a=wgrid.get(Math.floor(x/CELL)*10007+Math.floor(z/CELL)); if(a) for(const b of a) if(b.h>0.4&&x>b.x0-0.3&&x<b.x1+0.3&&z>b.z0-0.3&&z<b.z1+0.3) return true; return false; }
 let ANIM_OK=(x,z)=>!anWall(x,z), _AN_MAT=null, _AN_MODELS={}, animT=0;
@@ -48,7 +48,7 @@ function anBuild(H,room){ const low=typeof quality!=='undefined'&&quality==='low
     I.root.position.set(a.x,footY(a.x,a.z),a.z); I.root.rotation.y=a.h; scene.add(I.root); anPlay(a,'idle'); I.mixer.update(Math.random()*5); H.list.push(a); } }
 function anDrop(H){ for(const a of H.list){ scene.remove(a.root); a.mixer.stopAllAction(); } H.list=null; }
 function updateAnimals(dt){ if(!HERDS.length) return; animT-=dt;
-  if(animT<=0){ animT=0.5; let live=0; const low=typeof quality!=='undefined'&&quality==='low', cap=low?(onFoot?ANIM_CAP_LOW:0):ANIM_CAP;   // Low quality: animals only on foot, where the street has draw calls to spare   // a cap on live animals keeps dense districts inside the draw-call budget
+  if(animT<=0){ animT=0.5; let live=0; const low=typeof quality!=='undefined'&&quality==='low', cap=low?(onFoot?ANIM_CAP_LOW:ANIM_CAP_LOW_CAR):ANIM_CAP;   // Low quality (phones): 5 on foot, 3 while driving (Eko's one-mesh chunks freed the draw calls)   // a cap on live animals keeps dense districts inside the draw-call budget
     for(const H of HERDS){ H.d=Math.hypot(H.x-FX,H.z-FZ)-H.r; if(H.list&&(H.d>ANIM_FAR||indoor||!cap)) anDrop(H); if(H.list) live+=H.list.length; }
     const near=HERDS.filter(H=>!H.list&&H.d<ANIM_NEAR&&!indoor).sort((a,b)=>a.d-b.d);
     for(const H of near){ if(live>=cap) break; anBuild(H,cap-live); live+=H.list.length; } }

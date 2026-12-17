@@ -285,7 +285,8 @@ function plDrawItem(B,it,P){ const s=P?P.s:1, lo=quality==='low';
   else if(it.k==='tyres'){ if(!lo) for(let k=0;k<it.n;k++) put('lam','cyl6','#1c1c1c',it.x+(k%2)*0.25,0.15+k*0.28,it.z,1.2,0.26,1.2,k,0,0,B); }
   else if(it.k==='sign'){ if(it.wall) plSign(B,it.sign,it.x,it.y,it.z,3.4,0.65,it.ry); else { pb(B,'lam','#5a4a3e',it.x,0,it.z,0.12,2.2,0.12); plSign(B,it.sign,it.x,2.6,it.z,2.6,0.8,it.ry); } }
   // modern districts
-  else if(it.k==='gate'){ for(const k of [-1,1]) pb(B,'lam',it.c,it.x+k*it.w/4,0.05,it.z,it.w/2-0.05,2.4,0.1); pb(B,'lam','#1a1a1a',it.x,2.45,it.z,it.w,0.08,0.12); }
+  // a live gate (yours) has its leaves drawn by homeGate
+  else if(it.k==='gate'){ if(!it.live) for(const k of [-1,1]) pb(B,'lam',it.c,it.x+k*it.w/4,0.05,it.z,it.w/2-0.05,2.4,0.1); pb(B,'lam','#1a1a1a',it.x,2.45,it.z,it.w,0.08,0.12); }
   else if(it.k==='gatehouse'){ pb(B,'lam','#ece6d8',it.x,0,it.z,3,2.7,3); pb(B,'lam','#9a9488',it.x,2.7,it.z,3.8,0.2,3.8); pb(B,'lam','#2f3a40',it.x,1.2,it.z+it.f*1.52,1.6,0.9,0.04); }
   else if(it.k==='hedge') pb(B,'lam','#3f6a34',it.x,0,it.z,it.w,0.95,it.d);
   else if(it.k==='shed2'){ // open market shed: corrugated roof on four posts, two tables of goods
@@ -343,8 +344,8 @@ function plFurniture(){ if(!NEWLOOK) return;
     if(S.stall){ const x=jx+hw+4, z=jz+hw+1+2.4; put1(x,z+0.4,1.9,1.0,1.1,B=>plStall(B,x,z,'#c0392b','#f4f1ea',['#f2c14e','#e6e6e6','#3aa0d8'])); }
     if(S.stall&&S.fam==='low'){ const x=jx-hw-4, z=jz+hw+1+2.4; put1(x,z+0.4,1.9,1.0,1.1,B=>{ plStall(B,x,z,'#2e86c1','#f2c14e',['#d94f30','#7bc043','#f2c14e']); plSign(B,0,x+3.5,0.5,z+1.0,1.8,0.5,Math.PI); }); } }
   // modern compounds (Royal Ikoyi): a shut gate, a gatehouse, a hedge inside the front wall, palms along the side walls, trees on the lawn
-  for(const [x0,z0,x1,z1] of PL_COMPOUNDS){ const mx=(x0+x1)/2, gz=z1-0.2, add=(it,w,d,h)=>{ if(lgBHit(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)||plOccHit(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)||!plOK(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)) return; occ(it.x,it.z,w,d,h); lgAddF({t:'fn',x:it.x,z:it.z,fn:B=>plDrawItem(B,it,null)}); };
-    if(!roadHit(mx-3.5,gz-0.1,mx+3.5,gz+0.1,0)){ const it={k:'gate',x:mx,z:gz,w:7,c:PP(['#2b2b2b','#3a3f44','#1f3d2b'])}; occ(mx,gz,7,0.2,2.5); lgAddF({t:'fn',x:mx,z:gz,fn:B=>plDrawItem(B,it,null)}); }
+  for(const C of PL_COMPOUNDS){ const [x0,z0,x1,z1]=C, mx=(x0+x1)/2, gz=z1-0.2, add=(it,w,d,h)=>{ if(lgBHit(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)||plOccHit(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)||!plOK(it.x-w/2,it.z-d/2,it.x+w/2,it.z+d/2)) return; occ(it.x,it.z,w,d,h); lgAddF({t:'fn',x:it.x,z:it.z,fn:B=>plDrawItem(B,it,null)}); };
+    if(!roadHit(mx-3.5,gz-0.1,mx+3.5,gz+0.1,0)){ const it={k:'gate',x:mx,z:gz,w:7,c:PP(['#2b2b2b','#3a3f44','#1f3d2b'])}; occ(mx,gz,7,0.2,0); it.b=blockerC(mx,gz,7,0.2,2.5); C.gate=it; lgAddF({t:'fn',x:mx,z:gz,fn:B=>plDrawItem(B,it,null)}); }
     add({k:'gatehouse',x:mx+6,z:z1-2.6,f:1},3.8,3.8,3);
     for(const [ha,hb] of [[x0+1,mx-4.2],[mx+8.5,x1-1]]) if(hb-ha>2) add({k:'hedge',x:(ha+hb)/2,z:z1-1.4,w:hb-ha,d:1.0},hb-ha,1.0,1);
     for(const x of [x0+2.2,x1-2.2]) for(let z=z0+5;z<z1-8;z+=PR(9,13)) add({k:'tree',x,z,s:PR(0.9,1.1),kind:'palm'},0.8,0.8,8);
@@ -380,10 +381,22 @@ function plWires(wires,a,b){ for(const [o,y,sag] of PL_LINES.slice(0,a.n||6)){ c
 // ---------- the player's house in Eko City: the same timber house as in Port Lumen, on the lawn of a Royal Ikoyi compound ----------
 // Searched without random numbers (the city's layout depends on the order of PR_ draws), after every compound has its gate, trees and hedges.
 const EKO_HOME={x:0,z:0,ok:false};
+// your compound's gate: two leaves that swing in when you come within about 10 m (on foot or driving) and close behind you.
+// Its blocker drops to nothing while it is open. homeGateUpdate runs every frame (e5_life.js).
+let HOME_GATE=null;
+function homeGate(it){ it.live=true; const mat=new T.MeshLambertMaterial({color:it.c}), g=new T.Group(), leaves=[];
+  for(const k of [-1,1]){ const piv=new T.Group(); piv.position.set(it.x+k*(it.w/2-0.02),0.05,it.z); const L=it.w/2-0.05;
+    const m=new T.Mesh(new T.BoxGeometry(L,2.4,0.1),mat); m.position.set(-k*L/2,1.2,0); m.castShadow=true; piv.add(m);
+    const bar=new T.Mesh(new T.BoxGeometry(0.06,2.4,0.14),mat); bar.position.set(-k*(L-0.1),1.2,0); piv.add(bar); g.add(piv); leaves.push({piv,k}); }
+  scene.add(g); HOME_GATE={it,g,leaves,open:0}; }
+function homeGateUpdate(dt){ const G=HOME_GATE; if(!G) return; const px=onFoot?av.x:pos.x, pz=onFoot?av.z:pos.z;
+  const want=!indoor&&Math.hypot(px-G.it.x,pz-G.it.z)<10?1:0; G.open+=Math.sign(want-G.open)*Math.min(Math.abs(want-G.open),dt*0.8);
+  for(const L of G.leaves) L.piv.rotation.y=-L.k*G.open*1.45;   // both leaves swing in, toward the house (-z)
+  G.it.b.h=G.open>0.6?0:2.5; G.g.visible=!indoor; }
 function ekoHome(){ if(typeof hasMdl!=='function'||!hasMdl('house')) return; const [w,h,d]=mdlSize('house'), W=w+1, D=d+1;
   const free=(x,z)=>{ const x0=x-W/2, z0=z-D/2, x1=x+W/2, z1=z+D/2+4;   // plus 4 m in front of the door
     return !lgBHit(x0,z0,x1,z1)&&!plOccHit(x0,z0,x1,z1)&&plOK(x0,z0,x1,z1)&&!roadHit(x0,z0,x1,z1,0); };
-  for(const [x0,z0,x1,z1] of PL_COMPOUNDS){ let best=null;
+  for(const C of PL_COMPOUNDS){ const [x0,z0,x1,z1]=C; let best=null;
     for(let z=z1-D/2-6;z>z0+D/2+1;z-=1.5) for(let x=x0+W/2+1.5;x<x1-W/2-1.5;x+=1.5) if(free(x,z)){ const sc=Math.abs(x-(x0+x1)/2)+Math.abs(z-(z1-D/2-8)); if(!best||sc<best.sc) best={x,z,sc}; }
     if(!best) continue;
     const {x,z}=best; mdlPut(SB,'house',x,0,z,0); occ(x,z,w-0.6,d-0.6,h);
@@ -392,6 +405,7 @@ function ekoHome(){ if(typeof hasMdl!=='function'||!hasMdl('house')) return; con
     // the same inside as Port Lumen's house: the front door faces +z, toward the compound gate
     SHOP_DOORS.home={x:EKO_HOME.x,z:EKO_HOME.z,fx:0,fz:1,ry:0,bx:x,bz:z}; buildHomeInterior();
     addInter({x:EKO_HOME.x,z:EKO_HOME.z,r:2.2,label:()=>'Go inside',cond:()=>onFoot,act:()=>enterInterior('home')});
+    if(C.gate) homeGate(C.gate);
     return; }
   console.warn('[eko] no free spot for the player\'s house');
 }
@@ -446,6 +460,7 @@ function ekoAnimals(){ if(typeof animalHerd!=='function'||!window.PL_ANIMALS) re
   for(const L of LANDMARKS){ if(L.n!=='Isale Market'&&L.n!=='Oyingbo Market') continue;
     for(const [fx,fz] of [[-0.3,-0.3],[0.3,0.25],[-0.25,0.3]]) animalHerd('chicken',L.x+fx*L.w,L.z+fz*L.d,6,4); }
   animalHerd('horse',975,778,14,2); animalHerd('horse',1080,777,12,2);
+  if(EKO_HOME.ok){ animalHerd('dog',EKO_HOME.x+5,EKO_HOME.z+3,4,1); animalHerd('chicken',EKO_HOME.x-6,EKO_HOME.z+4,4,3); }   // your guard dog and a few chickens in the compound
 }
 
 // ---------- Phase 5: viewing centres (mainland) ----------

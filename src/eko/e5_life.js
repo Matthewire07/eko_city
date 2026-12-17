@@ -109,3 +109,6 @@ function eaudUpdate(dt){ if(!sfx.ctx||!EAUD.on){ return; } if(!EAUD.init) eaudIn
 const LSYS={name:'life',on:true,err:0,errT:-99};   // its own guard: a fault here turns hawkers and sound zones off, not the townspeople
 { const _up=updatePeds; updatePeds=function(dt){ _up(dt); if(!IS_EKO||!LSYS.on) return;
     sysGuard(LSYS,()=>{ hawkUpdate(dt); eaudUpdate(dt); },()=>{ for(const q of HAWK.list.slice()) hawkDrop(q); for(const k in EAUD.beds) EAUD.beds[k].g.gain.value=0; }); } }
+
+// your compound gate opens as you come (e2c_streets.js homeGate); kept apart from LSYS so the gate always works
+{ const _up=updatePeds; updatePeds=function(dt){ _up(dt); if(IS_EKO) try{ homeGateUpdate(dt); }catch(e){ console.warn('[gate]',e); } }; }

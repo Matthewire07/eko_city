@@ -375,3 +375,9 @@ Set `SYS = []` in `build.py` and rebuild, or remove entries from the end of `SYS
 - Dialogue switched on (waits for your review).
 - Workshops you can walk into, and vendors you can buy from. Those are Phase 6 (Gameplay).
 - Static figures stay all day; only the animated hawkers and walkers follow the clock.
+
+### Fixes after Phase 5 (user report)
+- **Your compound gate now opens.** It used to be static scenery with a permanent blocker. Now it is two gate leaves (`homeGate` in `e2c_streets.js`). They swing in when you come within about 10 m, on foot or driving, and close behind you. The blocker is dropped while the gate is open. Tested: walked from the road through the gate into the compound.
+- **Animals you can find:**
+  - Your Eko compound now has a guard dog and three chickens.
+  - On Low (phones), animals now also show while driving (up to 3), and up to 5 on foot (it was 3, and only on foot).

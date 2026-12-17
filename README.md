@@ -239,7 +239,7 @@ The two pages must be published side by side (Port Lumen as `index.html` or `por
 
 ### Animal pipeline (`tools/animals/`)
 - `anim.html` + `anim.js` (headless Chromium, FBXLoader) bake each skinned animal to its rest pose, sample `Texture_1.png` per triangle into a small palette, and keep the idle, walk, run and eat clips. Output is one packed blob per animal in `src/animalassets.html` (`window.PL_ANIMALS`, about 400 KB).
-- Runtime (`p19_animals.js`): worlds list herds with `animalHerd(kind,x,z,r,n,rMin)`. Herds are built only within 85 m of the player, at most 14 animals at once (3 on Low, and on Low only while on foot, to keep Mushin inside its draw-call budget). Animals wander, idle and run from the player or a fast car.
+- Runtime (`p19_animals.js`): worlds list herds with `animalHerd(kind,x,z,r,n,rMin)`. Herds are built only within 85 m of the player, at most 14 animals at once (on Low: 5 on foot, 3 while driving, to keep Mushin inside its draw-call budget). Animals wander, idle and run from the player or a fast car.
 
 ### Townspeople pipeline (`tools/folk/`)
 - `pose_folk.js` poses game characters (stool, bench, cheer, squat, stand, buy) in headless Chromium. It sets their skin tones and Ankara-style clothing colours. `bake_folk.js` simplifies each figure to a hi and a lo version (400 / 120 triangles). `make_folk.js` writes `src/folkassets.html` into `PL_PROPS` as `f_<pose>_<n>`.
